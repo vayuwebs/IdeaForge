@@ -1,0 +1,90 @@
+import { google } from 'googleapis';
+
+// Initialize OAuth2 client
+export const oauth2Client = new google.auth.OAuth2(
+  process.env.GOOGLE_CLIENT_ID || 'mock-client-id',
+  process.env.GOOGLE_CLIENT_SECRET || 'mock-client-secret',
+  process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback'
+);
+
+const SCOPES = [
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/calendar'
+];
+
+export function getAuthUrl() {
+  // If no env keys, return our mock callback route to simulate the OAuth flow
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    console.log('[MOCK GMAIL] Returning mock auth URL');
+    return '/api/auth/google/callback?code=mock_authorization_code';
+  }
+  return oauth2Client.generateAuthUrl({
+    access_type: 'offline',
+    scope: SCOPES,
+    prompt: 'consent'
+  });
+}
+
+export async function getTokens(code: string) {
+  if (code === 'mock_authorization_code') {
+    console.log('[MOCK GMAIL] Exchanging mock code for tokens');
+    return {
+      tokens: {
+        access_token: 'mock_access_token',
+        refresh_token: 'mock_refresh_token',
+        expiry_date: Date.now() + 3600000
+      }
+    };
+  }
+  return await oauth2Client.getToken(code);
+}
+
+export async function getUserProfile(tokens: any) {
+  if (tokens.access_token === 'mock_access_token') {
+    return {
+      email: 'arjun.demo@ideaforge.ai',
+      id: 'mock-google-id',
+      verified_email: true
+    };
+  }
+  oauth2Client.setCredentials(tokens);
+  const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
+  const { data } = await oauth2.userinfo.get();
+  return data;
+}
+
+export async function listEmails(tokens: any, maxResults = 10) {
+  if (tokens.access_token === 'mock_access_token') {
+    return [
+      { id: '1', snippet: "Please review the attached spreadsheet for next quarter's digital spend...", subject: 'Q3 Marketing Budget Approval', from: 'Sarah Lee', date: '10:45 AM', threadId: 'thread1' },
+      { id: '2', snippet: "Hi Arjun, touching base on the final redlines for the term sheet...", subject: 'Follow up on Series A terms', from: 'Investors Group', date: 'Yesterday', threadId: 'thread2' },
+      { id: '3', snippet: "The drone test flight in Zone B went successfully with 0 incidents.", subject: 'Ops Update: Zone B', from: 'Operations Team', date: 'Oct 24', threadId: 'thread3' },
+    ];
+  }
+  
+  oauth2Client.setCredentials(tokens);
+  const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+  const res = await gmail.users.messages.list({ userId: 'me', maxResults });
+  
+  const messages = [];
+  if (res.data.messages) {
+    for (const msg of res.data.messages) {
+      if (!msg.id) continue;
+      const detail = await gmail.users.messages.get({ userId: 'me', id: msg.id });
+      const headers = detail.data.payload?.headers;
+      const subject = headers?.find(h => h.name === 'Subject')?.value;
+      const from = headers?.find(h => h.name === 'From')?.value;
+      messages.push({
+        id: msg.id,
+        threadId: msg.threadId,
+        snippet: detail.data.snippet,
+        subject,
+        from,
+        date: detail.data.internalDate
+      });
+    }
+  }
+  return messages;
+}
