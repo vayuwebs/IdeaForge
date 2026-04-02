@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge - Staff Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "background": "#f7f9fb",
+              "primary-container": "#1e3a5f",
+              "tertiary-fixed": "#c8e6ff",
+              "on-primary-fixed-variant": "#2d486d",
+              "inverse-on-surface": "#eff1f3",
+              "surface-container-high": "#e6e8ea",
+              "on-secondary": "#ffffff",
+              "on-primary": "#ffffff",
+              "surface-tint": "#455f87",
+              "surface-container": "#eceef0",
+              "on-secondary-container": "#004a7d",
+              "surface-dim": "#d8dadc",
+              "primary": "#022448",
+              "outline-variant": "#c4c6cf",
+              "on-primary-fixed": "#001c3b",
+              "on-surface-variant": "#43474e",
+              "inverse-primary": "#adc8f5",
+              "on-background": "#191c1e",
+              "on-tertiary-fixed": "#001e2f",
+              "on-secondary-fixed": "#001d36",
+              "secondary-container": "#7cbaff",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "on-tertiary": "#ffffff",
+              "surface-variant": "#e0e3e5",
+              "tertiary": "#00273b",
+              "secondary-fixed": "#d1e4ff",
+              "secondary-fixed-dim": "#9ecaff",
+              "surface-container-highest": "#e0e3e5",
+              "secondary": "#0b61a1",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#00497c",
+              "tertiary-fixed-dim": "#a7cbe8",
+              "on-error": "#ffffff",
+              "primary-fixed": "#d5e3ff",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f2f4f6",
+              "on-tertiary-fixed-variant": "#264a62",
+              "on-primary-container": "#8aa4cf",
+              "surface": "#f7f9fb",
+              "tertiary-container": "#163d54",
+              "primary-fixed-dim": "#adc8f5",
+              "on-surface": "#191c1e",
+              "outline": "#74777f",
+              "error-container": "#ffdad6",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-container": "#84a8c3"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .staff-grid-cols {
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface">
+<!-- SideNavBar Anchor -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-40 hidden md:flex">
+<div class="mb-10 px-2">
+<h1 class="text-xl font-bold text-white tracking-tight">IDEAFORGE</h1>
+<p class="text-[10px] text-on-primary-container font-medium tracking-widest uppercase">The Financial Atelier</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">account_balance</span>
+<span>Portfolio Valuator</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">lightbulb</span>
+<span>Idea Evaluator</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium bg-white/10 text-white border-l-4 border-[#0B61A1]" href="#">
+<span class="material-symbols-outlined text-lg">tactic</span>
+<span>Project Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">groups</span>
+<span>Team Leaderboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">assessment</span>
+<span>Reports</span>
+</a>
+</nav>
+<div class="mt-auto space-y-1">
+<button class="w-full bg-secondary hover:bg-secondary/90 text-white py-2.5 rounded-lg text-sm font-semibold mb-6 shadow-lg shadow-black/20 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">add</span>
+                New Valuation
+            </button>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium text-slate-300 hover:bg-white/5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">person</span>
+<span>My Account</span>
+</a>
+</div>
+</aside>
+<!-- TopNavBar Anchor -->
+<header class="fixed top-0 right-0 left-0 md:left-[240px] bg-surface flex justify-between items-center px-8 py-4 z-30">
+<div class="flex items-center gap-6">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+<input class="bg-surface-container-low border-none rounded-full pl-10 pr-4 py-2 text-sm w-[300px] focus:ring-2 focus:ring-secondary/20 transition-all font-medium placeholder:text-on-surface-variant/60" placeholder="Search staff or projects..." type="text"/>
+</div>
+<nav class="hidden lg:flex items-center gap-6 font-['Plus_Jakarta_Sans'] text-sm font-medium tracking-tight">
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Dashboard</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Analytics</a>
+<a class="text-[#0B61A1] font-semibold" href="#">History</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-surface-variant">
+<div class="text-right">
+<p class="text-xs font-bold text-primary">Alex Mercer</p>
+<p class="text-[10px] text-on-surface-variant font-medium">Head of Operations</p>
+</div>
+<img alt="User Profile" class="w-9 h-9 rounded-full object-cover border border-surface-variant" data-alt="Professional headshot of a middle-aged male executive with short hair, wearing a navy blazer and white shirt, smiling subtly against a neutral studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkSdkwh1m-Id71WJ9f8JLf3zs_miXVTes_Q-FWinW7LNI1Srvb3lc52j8z_rwN-GmZN0vQGsLGoxS71Ftoa9jS03hhLWcKzZRugc6_MOL31pSakbaI92i9k4XEUIqGWMl9afXI5_0TzGqLXN6LsSyJzbUqnDvOTs3IzbZH62DCkQrs5WPojm2yQGV3LPUfXbrUJKlTklJwCzSvw0YMvwU99Yqjwd054VI3Z2gOxD8nezMg-Y5jey9EgXhC7yzhkDqL4GEmgVti8wI"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="pt-24 pb-20 md:pb-8 pl-4 pr-4 md:pl-[264px] md:pr-8 min-h-screen">
+<!-- Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+<div>
+<h2 class="text-3xl font-medium tracking-tight text-primary mb-1">Staff Management</h2>
+<p class="text-on-surface-variant text-sm max-w-md">Oversee team allocation, track performance metrics, and maintain organizational structure.</p>
+</div>
+<div class="flex gap-2 p-1 bg-surface-container-low rounded-xl">
+<button class="px-5 py-2 text-sm font-semibold rounded-lg bg-surface-container-lowest text-secondary shadow-sm">Directory</button>
+<button class="px-5 py-2 text-sm font-medium rounded-lg text-on-surface-variant hover:text-primary transition-colors">Performance</button>
+<button class="px-5 py-2 text-sm font-medium rounded-lg text-on-surface-variant hover:text-primary transition-colors">Attendance</button>
+<button class="px-5 py-2 text-sm font-medium rounded-lg text-on-surface-variant hover:text-primary transition-colors">Org Chart</button>
+</div>
+</div>
+<!-- AI Insight Banner -->
+<div class="mb-8 p-6 bg-gradient-to-r from-primary to-secondary rounded-2xl text-white shadow-xl shadow-primary/10 relative overflow-hidden">
+<div class="relative z-10 flex flex-col md:flex-row items-center gap-6">
+<div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div class="flex-1">
+<h3 class="font-semibold text-lg mb-1">Predictive Talent Insight</h3>
+<p class="text-sm text-blue-100/80 leading-relaxed">Priya Sharma is showing a <span class="font-bold text-white">14% higher efficiency</span> in financial modeling compared to Rahul Chen this quarter. Consider pairing them for the upcoming Q3 Valuation Audit to balance workload speed.</p>
+</div>
+<button class="bg-white text-primary px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-50 transition-colors uppercase tracking-wider">Compare Profiles</button>
+</div>
+<div class="absolute right-[-20px] bottom-[-20px] opacity-10">
+<span class="material-symbols-outlined text-[160px]">insights</span>
+</div>
+</div>
+<!-- Directory Grid -->
+<div class="grid staff-grid-cols gap-6">
+<!-- Staff Card 1 -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-transparent hover:border-secondary/20 transition-all group">
+<div class="flex justify-between items-start mb-6">
+<div class="w-16 h-16 rounded-2xl bg-indigo-100 flex items-center justify-center text-indigo-700 text-2xl font-bold border-2 border-white shadow-sm">
+                        PS
+                    </div>
+<div class="flex flex-col items-end">
+<span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Product</span>
+<div class="flex items-center gap-1 mt-2 text-secondary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-sm font-bold">4.9</span>
+</div>
+</div>
+</div>
+<div class="mb-6">
+<h4 class="text-xl font-bold text-primary tracking-tight">Priya Sharma</h4>
+<p class="text-sm text-on-surface-variant font-medium">Senior Financial Analyst</p>
+</div>
+<div class="space-y-4 mb-6">
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+<span class="text-xs font-medium">p.sharma@ideaforge.io</span>
+</div>
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">call</span>
+<span class="text-xs font-medium">+1 415-555-0192</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-6">
+<div class="flex justify-between items-end mb-2">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Performance</p>
+<p class="text-sm font-bold text-primary">92%</p>
+</div>
+<div class="h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 92%;"></div>
+</div>
+<div class="mt-3 flex justify-between items-center text-[10px] text-on-surface-variant font-medium">
+<span>12 active tasks</span>
+<span>Next review: Aug 12</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center gap-2 py-2.5 bg-surface-container-high rounded-xl text-primary font-bold text-xs hover:bg-surface-container-highest transition-colors">
+<span class="material-symbols-outlined text-sm">mail</span>
+                        Email
+                    </button>
+<button class="flex items-center justify-center gap-2 py-2.5 bg-primary text-white rounded-xl font-bold text-xs hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-sm">assignment_add</span>
+                        Assign Task
+                    </button>
+</div>
+</div>
+<!-- Staff Card 2 -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-transparent hover:border-secondary/20 transition-all group">
+<div class="flex justify-between items-start mb-6">
+<div class="w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 text-2xl font-bold border-2 border-white shadow-sm">
+                        RC
+                    </div>
+<div class="flex flex-col items-end">
+<span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Engineering</span>
+<div class="flex items-center gap-1 mt-2 text-secondary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-sm font-bold">4.7</span>
+</div>
+</div>
+</div>
+<div class="mb-6">
+<h4 class="text-xl font-bold text-primary tracking-tight">Rahul Chen</h4>
+<p class="text-sm text-on-surface-variant font-medium">Senior Backend Lead</p>
+</div>
+<div class="space-y-4 mb-6">
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+<span class="text-xs font-medium">r.chen@ideaforge.io</span>
+</div>
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">call</span>
+<span class="text-xs font-medium">+1 415-555-0881</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-6">
+<div class="flex justify-between items-end mb-2">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Performance</p>
+<p class="text-sm font-bold text-primary">88%</p>
+</div>
+<div class="h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 88%;"></div>
+</div>
+<div class="mt-3 flex justify-between items-center text-[10px] text-on-surface-variant font-medium">
+<span>8 active tasks</span>
+<span>Next review: July 30</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center gap-2 py-2.5 bg-surface-container-high rounded-xl text-primary font-bold text-xs hover:bg-surface-container-highest transition-colors">
+<span class="material-symbols-outlined text-sm">mail</span>
+                        Email
+                    </button>
+<button class="flex items-center justify-center gap-2 py-2.5 bg-primary text-white rounded-xl font-bold text-xs hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-sm">assignment_add</span>
+                        Assign Task
+                    </button>
+</div>
+</div>
+<!-- Staff Card 3 -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-transparent hover:border-secondary/20 transition-all group">
+<div class="flex justify-between items-start mb-6">
+<div class="w-16 h-16 rounded-2xl bg-rose-100 flex items-center justify-center text-rose-700 text-2xl font-bold border-2 border-white shadow-sm">
+                        LM
+                    </div>
+<div class="flex flex-col items-end">
+<span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Marketing</span>
+<div class="flex items-center gap-1 mt-2 text-secondary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-sm font-bold">4.5</span>
+</div>
+</div>
+</div>
+<div class="mb-6">
+<h4 class="text-xl font-bold text-primary tracking-tight">Lena Muller</h4>
+<p class="text-sm text-on-surface-variant font-medium">Brand Strategist</p>
+</div>
+<div class="space-y-4 mb-6">
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+<span class="text-xs font-medium">l.muller@ideaforge.io</span>
+</div>
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">call</span>
+<span class="text-xs font-medium">+1 415-555-0744</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-6">
+<div class="flex justify-between items-end mb-2">
+<p class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Performance</p>
+<p class="text-sm font-bold text-primary">76%</p>
+</div>
+<div class="h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-error rounded-full" style="width: 76%;"></div>
+</div>
+<div class="mt-3 flex justify-between items-center text-[10px] text-on-surface-variant font-medium">
+<span>4 active tasks</span>
+<span>Next review: Sept 05</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center gap-2 py-2.5 bg-surface-container-high rounded-xl text-primary font-bold text-xs hover:bg-surface-container-highest transition-colors">
+<span class="material-symbols-outlined text-sm">mail</span>
+                        Email
+                    </button>
+<button class="flex items-center justify-center gap-2 py-2.5 bg-primary text-white rounded-xl font-bold text-xs hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-sm">assignment_add</span>
+                        Assign Task
+                    </button>
+</div>
+</div>
+</div>
+<!-- Attendance Preview (Brief) -->
+<div class="mt-12">
+<div class="flex items-center justify-between mb-6">
+<h3 class="text-xl font-bold text-primary tracking-tight">Monthly Attendance Radar</h3>
+<div class="flex gap-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> Present</div>
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span> Absent</div>
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Remote</div>
+<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> Holiday</div>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-4 overflow-x-auto">
+<div class="min-w-[800px] grid grid-cols-[180px_1fr] gap-4">
+<div class="space-y-4 pt-8">
+<div class="h-8 flex items-center text-xs font-bold text-primary">Priya Sharma</div>
+<div class="h-8 flex items-center text-xs font-bold text-primary">Rahul Chen</div>
+<div class="h-8 flex items-center text-xs font-bold text-primary">Lena Muller</div>
+</div>
+<div>
+<div class="grid grid-cols-31 gap-1 text-[10px] text-center font-bold text-on-surface-variant mb-4">
+<!-- JS would generate these in a real app, hardcoding a few for layout -->
+<div class="grid grid-cols-10 gap-1 w-full">
+<div class="w-8">01</div><div class="w-8">02</div><div class="w-8">03</div><div class="w-8">04</div><div class="w-8">05</div><div class="w-8">06</div><div class="w-8">07</div><div class="w-8">08</div><div class="w-8">09</div><div class="w-8">10</div>
+</div>
+</div>
+<div class="space-y-4">
+<!-- Row 1 -->
+<div class="flex gap-1">
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-700 text-[10px] font-bold">R</div>
+<div class="w-8 h-8 rounded bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-700 text-[10px] font-bold">R</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-700 text-[10px] font-bold">A</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+</div>
+<!-- Row 2 -->
+<div class="flex gap-1">
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-700 text-[10px] font-bold">R</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+</div>
+<!-- Row 3 -->
+<div class="flex gap-1">
+<div class="w-8 h-8 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-700 text-[10px] font-bold">A</div>
+<div class="w-8 h-8 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-700 text-[10px] font-bold">A</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-700 text-[10px] font-bold">H</div>
+<div class="w-8 h-8 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-700 text-[10px] font-bold">A</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+<div class="w-8 h-8 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-700 text-[10px] font-bold">P</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar Anchor (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)]">
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">query_stats</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[10px] font-medium uppercase tracking-widest mt-1">Management</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[10px] font-medium uppercase tracking-widest mt-1">Calendar</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-['Plus_Jakarta_Sans'] text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

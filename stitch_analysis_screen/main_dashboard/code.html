@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bg-gradient-premium {
+            background: linear-gradient(135deg, #022448 0%, #0b61a1 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(24px);
+        }
+    </style>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "background": "#f7f9fb",
+              "primary-container": "#1e3a5f",
+              "tertiary-fixed": "#c8e6ff",
+              "on-primary-fixed-variant": "#2d486d",
+              "inverse-on-surface": "#eff1f3",
+              "surface-container-high": "#e6e8ea",
+              "on-secondary": "#ffffff",
+              "on-primary": "#ffffff",
+              "surface-tint": "#455f87",
+              "surface-container": "#eceef0",
+              "on-secondary-container": "#004a7d",
+              "surface-dim": "#d8dadc",
+              "primary": "#022448",
+              "outline-variant": "#c4c6cf",
+              "on-primary-fixed": "#001c3b",
+              "on-surface-variant": "#43474e",
+              "inverse-primary": "#adc8f5",
+              "on-background": "#191c1e",
+              "on-tertiary-fixed": "#001e2f",
+              "on-secondary-fixed": "#001d36",
+              "secondary-container": "#7cbaff",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "on-tertiary": "#ffffff",
+              "surface-variant": "#e0e3e5",
+              "tertiary": "#00273b",
+              "secondary-fixed": "#d1e4ff",
+              "secondary-fixed-dim": "#9ecaff",
+              "surface-container-highest": "#e0e3e5",
+              "secondary": "#0b61a1",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#00497c",
+              "tertiary-fixed-dim": "#a7cbe8",
+              "on-error": "#ffffff",
+              "primary-fixed": "#d5e3ff",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f2f4f6",
+              "on-tertiary-fixed-variant": "#264a62",
+              "on-primary-container": "#8aa4cf",
+              "surface": "#f7f9fb",
+              "tertiary-container": "#163d54",
+              "primary-fixed-dim": "#adc8f5",
+              "on-surface": "#191c1e",
+              "outline": "#74777f",
+              "error-container": "#ffdad6",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-container": "#84a8c3"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<!-- SideNavBar Shell -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-50 hidden md:flex">
+<div class="flex items-center gap-3 mb-10 px-2">
+<div class="w-8 h-8 rounded-lg bg-gradient-premium flex items-center justify-center text-white shadow-lg">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div>
+<h1 class="text-xl font-bold text-white tracking-tight leading-none">IdeaForge</h1>
+<p class="text-[10px] text-on-primary-container font-medium tracking-widest uppercase mt-1">The Financial Atelier</p>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/10 text-white border-l-4 border-[#0B61A1] transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_balance">account_balance</span>
+<span>Portfolio Valuator</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="lightbulb">lightbulb</span>
+<span>Idea Evaluator</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="tactic">tactic</span>
+<span>Project Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="groups">groups</span>
+<span>Team Leaderboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="assessment">assessment</span>
+<span>Reports</span>
+</a>
+</nav>
+<div class="mt-auto space-y-1 pt-6 border-t border-white/10">
+<button class="w-full mb-4 py-2.5 bg-secondary text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                New Valuation
+            </button>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span>My Account</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="md:ml-[240px] min-h-screen pb-24 md:pb-12">
+<!-- TopNavBar Shell -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full px-8 py-4 bg-[#F7F9FB] dark:bg-slate-900 border-b border-slate-100">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-white border-none rounded-xl text-sm focus:ring-2 focus:ring-secondary/20 transition-all" placeholder="Search data, valuations, or team members..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<nav class="hidden lg:flex items-center gap-6 font-['Plus_Jakarta_Sans'] text-sm font-medium tracking-tight">
+<a class="text-[#0B61A1] font-semibold" href="#">Dashboard</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Analytics</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">History</a>
+</nav>
+<div class="flex items-center gap-3 pl-6 border-l border-slate-200">
+<button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="flex items-center gap-2 group cursor-pointer">
+<img alt="User Profile" class="w-8 h-8 rounded-full border-2 border-white shadow-sm" data-alt="professional portrait of a middle-eastern male executive with a warm smile, corporate setting background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-rdQaZGpFhbdeBrcbYlWyu_7dMYpp1CmwwoJewrO7T5WmIcdwlKSm4a1fY2NjEC62dFSZT477r_CqgH-izPEhrkCHh11zWWUbXd9Xawj6ViNjsIxPCWDPgaW23LcTiCsp4SF4SIqrVC48oMwsB1p0I_oqTx1NsHY8RNtfcCTzSir68hIKNzJPD7Ld0CzgzzBtfTfW20s8Vt0_FQINX0jPFyKe5mHcTVbq3ae6y0nWVNbtfcCzP20j-vzQ1lm3oY_XJIOOkv9LFdc"/>
+<span class="material-symbols-outlined text-slate-400" data-icon="account_circle">account_circle</span>
+</div>
+</div>
+</div>
+</header>
+<div class="px-8 py-8 max-w-7xl mx-auto">
+<!-- Header Greeting -->
+<section class="mb-8">
+<h2 class="text-3xl font-extrabold text-primary tracking-tight">Good morning, Arjun 👋</h2>
+<p class="text-on-surface-variant font-medium mt-1">Here's your business overview for today.</p>
+</section>
+<!-- Stats Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+<!-- Stat 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<div class="flex justify-between items-start mb-4">
+<p class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Ideas Evaluated</p>
+<span class="material-symbols-outlined text-secondary text-xl">lightbulb</span>
+</div>
+<div class="flex items-end justify-between">
+<div>
+<h3 class="text-3xl font-bold text-primary leading-none">12</h3>
+<p class="text-[10px] text-green-600 font-bold mt-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">trending_up</span> +14% vs last week
+                            </p>
+</div>
+<div class="h-10 w-20 bg-blue-50/50 rounded flex items-end gap-1 px-1 py-1">
+<div class="w-full bg-blue-200 h-[40%] rounded-t-sm"></div>
+<div class="w-full bg-blue-300 h-[60%] rounded-t-sm"></div>
+<div class="w-full bg-blue-400 h-[50%] rounded-t-sm"></div>
+<div class="w-full bg-secondary h-[80%] rounded-t-sm"></div>
+<div class="w-full bg-blue-300 h-[30%] rounded-t-sm"></div>
+</div>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<div class="flex justify-between items-start mb-4">
+<p class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Tasks Due Today</p>
+<span class="w-6 h-6 bg-error rounded-full flex items-center justify-center text-[10px] font-bold text-white">5</span>
+</div>
+<div class="flex items-end justify-between">
+<h3 class="text-3xl font-bold text-primary leading-none">05</h3>
+<div class="p-2 bg-error-container/20 rounded-lg">
+<span class="material-symbols-outlined text-error" data-icon="assignment_late">assignment_late</span>
+</div>
+</div>
+<p class="text-[10px] text-on-surface-variant font-medium mt-3 italic">Next: Project Alpha Review (14:00)</p>
+</div>
+<!-- Stat 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<div class="flex justify-between items-start mb-4">
+<p class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Meetings Today</p>
+<span class="material-symbols-outlined text-on-surface-variant text-xl">event</span>
+</div>
+<div class="flex items-end justify-between">
+<div>
+<h3 class="text-3xl font-bold text-primary leading-none">02</h3>
+<p class="text-[10px] text-secondary font-bold mt-2">Next: 11:30 AM</p>
+</div>
+<div class="flex -space-x-2">
+<img class="w-7 h-7 rounded-full border-2 border-white" data-alt="avatar of a team member with a blue profile background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQdAwPNdgPUDcEr60tU7XLBqNo4zecNU57NyVfCxKWVgVxhQ_eldMZAPMmXvrP6IBLYZH1lybrKUOxSgn343TWdarDNTXuWnkHncrrVLWvgwrg56mCZwM6cXkWHr6WnFW29T4-cGATGlg6XXdGk5xx-Bb13vnkDUUnw1zfuw2ykc5RqrCUnWsx_f95a9B-bJzuQ3BSiNRajMhOz261cesdr64Q01034ZSLtFk1vMn9G2zWrMcJJz7shJvVrL6Z-V_JwzuE0u2jSf0"/>
+<img class="w-7 h-7 rounded-full border-2 border-white" data-alt="avatar of a team member with a purple profile background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoMuO7Dz1eYPPSLzNPlnMkPUFw1QJo3tDxux3TwHn3kJcI17PUnK-dOWwMlT5m3d57Bu-UMy5hPLixMk9s7n_-t0AT_Udx3SZwMVA2IFA81nqYSK6QnoxTFbGrsqm8-3NZcZyevHUTp1O2YB1isF9iSyjM8kPNPfc15E168Wg8CBplCyJJH93M-BhubkX1HMjlT0TwjsWTgoG5wnXaGkKp6Hmd_bhdSWyY4kjHdDiOwqt6MDj_c-UZUKUJjFvZEk5Mb7XoN8iw_2E"/>
+</div>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<div class="flex justify-between items-start mb-4">
+<p class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Health Score</p>
+<span class="material-symbols-outlined text-green-600 text-xl">verified</span>
+</div>
+<div class="flex items-center justify-between">
+<h3 class="text-3xl font-bold text-primary leading-none">78<span class="text-sm font-medium text-slate-400">/100</span></h3>
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90">
+<circle cx="24" cy="24" fill="transparent" r="20" stroke="#f2f4f6" stroke-width="4"></circle>
+<circle cx="24" cy="24" fill="transparent" r="20" stroke="#22c55e" stroke-dasharray="125.6" stroke-dashoffset="27.6" stroke-width="4"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold text-green-700">78%</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Dashboard Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- LEFT COLUMN -->
+<div class="lg:col-span-7 space-y-8">
+<!-- Recent Evaluations -->
+<section class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(2,36,72,0.03)]">
+<div class="px-6 py-5 border-b border-slate-50 flex justify-between items-center">
+<h4 class="text-sm font-bold text-primary tracking-tight">Recent Evaluations</h4>
+<button class="text-xs font-bold text-secondary uppercase tracking-widest">View All</button>
+</div>
+<div class="divide-y divide-slate-50">
+<!-- Item 1 -->
+<div class="px-6 py-4 flex items-center justify-between hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary text-xl">rocket_launch</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-primary">Project Skyfall SaaS</p>
+<p class="text-[11px] text-on-surface-variant mt-0.5">Oct 24, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-2 py-1 bg-green-50 text-green-700 text-[11px] font-bold rounded-md">84/100</span>
+<a class="text-xs font-bold text-secondary opacity-0 group-hover:opacity-100 transition-opacity" href="#">View</a>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="px-6 py-4 flex items-center justify-between hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-500 text-xl">inventory_2</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-primary">BioTech R&amp;D Phase 2</p>
+<p class="text-[11px] text-on-surface-variant mt-0.5">Oct 22, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-2 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-md">62/100</span>
+<a class="text-xs font-bold text-secondary opacity-0 group-hover:opacity-100 transition-opacity" href="#">View</a>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="px-6 py-4 flex items-center justify-between hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+<span class="material-symbols-outlined text-red-400 text-xl">warning</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-primary">Crypto Ledger Audit</p>
+<p class="text-[11px] text-on-surface-variant mt-0.5">Oct 20, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<span class="px-2 py-1 bg-red-50 text-red-700 text-[11px] font-bold rounded-md">24/100</span>
+<a class="text-xs font-bold text-secondary opacity-0 group-hover:opacity-100 transition-opacity" href="#">View</a>
+</div>
+</div>
+</div>
+</section>
+<!-- Today's Tasks -->
+<section class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(2,36,72,0.03)]">
+<div class="px-6 py-5 border-b border-slate-50">
+<h4 class="text-sm font-bold text-primary tracking-tight">Today's Tasks</h4>
+</div>
+<div class="p-2">
+<!-- Task Row 1 -->
+<div class="flex items-center gap-4 p-4 hover:bg-surface-container-low rounded-lg transition-colors">
+<input class="w-4 h-4 rounded text-secondary border-slate-300 focus:ring-secondary/20" type="checkbox"/>
+<div class="flex-1">
+<p class="text-sm font-medium text-primary">Review Financial Projection V3</p>
+<div class="flex items-center gap-3 mt-1">
+<span class="text-[10px] font-bold text-error uppercase tracking-wider">High Priority</span>
+<span class="text-[10px] text-on-surface-variant font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">schedule</span> 10:00 AM
+                                        </span>
+</div>
+</div>
+<img class="w-6 h-6 rounded-full border border-slate-100 shadow-sm" data-alt="avatar with letter A on a light background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsXNvkcjY822e0tfEyExk6lOYHQeiQxxqqH6DDeIOWsWzxE-KkyK1BoWurM5HRnnKnB203iiHYmv-1Ep3xnf1K4iZOgFKdGCeyq9KCClchjFExlHvOK-w6YInpSfjOxyeR6yAu29ybND3mYoBjLfpymq1j8x_k6gzLMqLln8MA0-sPj6nBFHYo6_iEdRfIaxZk5XFo-kP-XcTB0lI0cW6-oviFOgU6GiqzALX8K3auP-XGBQGk1f7utMFsFLBxP_6GD2YZbFqhftM"/>
+</div>
+<!-- Task Row 2 -->
+<div class="flex items-center gap-4 p-4 hover:bg-surface-container-low rounded-lg transition-colors">
+<input class="w-4 h-4 rounded text-secondary border-slate-300 focus:ring-secondary/20" type="checkbox"/>
+<div class="flex-1">
+<p class="text-sm font-medium text-primary">Team Sync - Q4 Strategy</p>
+<div class="flex items-center gap-3 mt-1">
+<span class="text-[10px] font-bold text-secondary uppercase tracking-wider">Medium</span>
+<span class="text-[10px] text-on-surface-variant font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">schedule</span> 11:30 AM
+                                        </span>
+</div>
+</div>
+<img class="w-6 h-6 rounded-full border border-slate-100 shadow-sm" data-alt="avatar with letter T on a blue background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJ8G3GGLRqJlKcsz8V-Sm3zpwvUjiQ2YrtGuS5Sk12HXaZv3pIKIzfDfckBEbxFDBuETK2_VO4fkksKVpeWL14WaBW2hmYfpIMZdBEooCnKkTuOY6xWukXFhFVmgHaaHorrwGJpM0C-ufBG3EQnCZMvtNhidtMWrBTXpmouBJUl9p4az9VuvjdPyKdu8uXsZMXYt-HaCLlq8G4i4mR8E7svPUOSap9fhNuKOBkxRy4zO7i69-OiKN5GX3Hocfb2zeImWTnfWm3M-Y"/>
+</div>
+<!-- Task Row 3 -->
+<div class="flex items-center gap-4 p-4 hover:bg-surface-container-low rounded-lg transition-colors opacity-60">
+<input checked="" class="w-4 h-4 rounded text-secondary border-slate-300 focus:ring-secondary/20" type="checkbox"/>
+<div class="flex-1">
+<p class="text-sm font-medium text-primary line-through">Send Follow-up Email to Investors</p>
+<div class="flex items-center gap-3 mt-1">
+<span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Low</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Done at 08:45 AM</span>
+</div>
+</div>
+<img class="w-6 h-6 rounded-full border border-slate-100 shadow-sm" data-alt="avatar with letter A on a light background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_zW-3JALs5SPYAMh8JbXMoEh6CCEWndPDqU4jIPH-Ce_7E-iFrJy0ihNZboe3nYHn-Go8MwBdQTEuBz9VRAF33bR0-LYEyL4kpTWdL6jgnHDRoKcxDQavMbc1U5Q3LJEwyP7ahd5WvHybobDk3dchtzgjCRyEFqr9OgrDndwJkqlEt7VWcT-ZZsWncJlvxYkFjTFD49gY0dK4TTJPd6wa7cvCUVOQ8hzj9flNljyQxCT2EiOcbncvmJRXcdcYFvnRO3bPzhOH3WU"/>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT COLUMN -->
+<div class="lg:col-span-5 space-y-8">
+<!-- AI Daily Briefing -->
+<div class="bg-primary-container text-white rounded-xl p-6 relative overflow-hidden shadow-xl border-l-[6px] border-secondary">
+<div class="relative z-10">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-secondary-container" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="text-[10px] font-bold uppercase tracking-[0.2em] text-on-primary-container">AI Intelligence Briefing</span>
+</div>
+<p class="text-lg font-medium leading-snug">
+                                You have <span class="text-secondary-container font-bold underline underline-offset-4 decoration-2">3 meetings today</span>, 2 urgent emails from partners, and 1 overdue task from yesterday.
+                            </p>
+<div class="mt-6 flex justify-between items-center border-t border-white/10 pt-4">
+<span class="text-[10px] text-on-primary-container font-medium">Last updated: 09:12 AM</span>
+<button class="text-xs font-bold text-secondary-container flex items-center gap-1 group">
+                                    Take Action <span class="material-symbols-outlined text-xs group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Abstract Background Texture -->
+<div class="absolute -right-4 -bottom-4 opacity-10">
+<span class="material-symbols-outlined text-[160px]" style="font-variation-settings: 'wght' 700;">psychology</span>
+</div>
+</div>
+<!-- Upcoming Meetings -->
+<section class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<h4 class="text-sm font-bold text-primary tracking-tight mb-6">Upcoming Meetings</h4>
+<div class="space-y-6">
+<!-- Timeline 1 -->
+<div class="flex gap-4 group">
+<div class="flex flex-col items-center">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary border-[2.5px] border-blue-100 ring-4 ring-blue-50/50"></div>
+<div class="w-[2px] flex-1 bg-slate-100 my-1"></div>
+</div>
+<div class="flex-1 pb-4">
+<div class="flex justify-between items-start">
+<p class="text-xs font-bold text-primary">Client Demo: Fintech Corp</p>
+<span class="text-[10px] font-bold text-on-surface-variant">11:30 AM</span>
+</div>
+<div class="flex items-center gap-2 mt-2">
+<div class="flex -space-x-1.5">
+<img class="w-5 h-5 rounded-full border border-white" data-alt="round profile avatar icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBY9-sGo7j4ZhXR93gOV2I8yddH1qTRZTTAO-dbwhznOqVaqwJGalaWhg18OECG1Je1uDPx5w7TIGCD-jC8NfU4aasA-0UCTFcqKrY4QWKHztIllLVZ4R4Z_I8E4a-ziTT0ZYwX4fymkwHZ9-spvld-9S0GTst_CuRFY5qTlAoKMI-2xagn_TaKjJHdsT-FuHLtoS_xe1JYasXRnkmemW2bJV5jnNb0ghO91xMJoOxO_UR0bwWFDlZzb6VaB-cufyrMSaja-FpnOrg"/>
+<img class="w-5 h-5 rounded-full border border-white" data-alt="round profile avatar icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwQnwnRcKJZ6Djh0kizF70956n-p6wmDsQHeqA5Y1yPebwVNY5TGLiiuaXpYM9DX9AhY0dmGa3I__KpLrp0OaSzJ4IHpNv_iqj2L8BQubZArfruFWCvrZ4_QOXfezarPWwxw2n3VLWOyDJTMOY3maGEF9W0vgWE8zSAvtqyxvzuqkVBHAn9esVS4svrWGP31AP42AF14KJsSpVchhb9sTzooLgOCpx2Xv7OHASxjcNnkpfexl5FK1nFARiN4GMaOF5vDpxePDhXoA"/>
+</div>
+<span class="text-[10px] text-slate-400 font-medium">via Google Meet</span>
+</div>
+</div>
+</div>
+<!-- Timeline 2 -->
+<div class="flex gap-4 group">
+<div class="flex flex-col items-center">
+<div class="w-2.5 h-2.5 rounded-full bg-slate-200"></div>
+<div class="w-[2px] flex-1 bg-slate-100 my-1"></div>
+</div>
+<div class="flex-1 pb-4">
+<div class="flex justify-between items-start">
+<p class="text-xs font-bold text-primary">Quarterly Risk Assessment</p>
+<span class="text-[10px] font-bold text-on-surface-variant">02:00 PM</span>
+</div>
+<p class="text-[10px] text-slate-400 font-medium mt-1">Room 4B • Financial Wing</p>
+</div>
+</div>
+<!-- Timeline 3 -->
+<div class="flex gap-4 group">
+<div class="flex flex-col items-center">
+<div class="w-2.5 h-2.5 rounded-full bg-slate-200"></div>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<p class="text-xs font-bold text-primary">Internal Workshop: Valuation AI</p>
+<span class="text-[10px] font-bold text-on-surface-variant">04:30 PM</span>
+</div>
+<p class="text-[10px] text-slate-400 font-medium mt-1">Design Studio</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Recent Emails -->
+<section class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_20px_rgba(2,36,72,0.03)] border border-white">
+<div class="flex justify-between items-center mb-6">
+<h4 class="text-sm font-bold text-primary tracking-tight">Recent Emails</h4>
+<a class="text-[10px] font-bold text-secondary uppercase tracking-widest flex items-center gap-1" href="#">Open Gmail <span class="material-symbols-outlined text-[14px]">open_in_new</span></a>
+</div>
+<div class="space-y-5">
+<!-- Email Row 1 -->
+<div class="flex items-start gap-3">
+<img class="w-8 h-8 rounded-full shadow-sm" data-alt="circular profile icon for Morgan Chase" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkFfm_bfcq_yn5YyrCK8HszGFA4l0o09O4NANmcEq1lJZBXVrCPX9hcGDK6j78ea8HaCJLTQdYKNFGrRj0GTgArbCLJQf--lHJfWJ55NVzOqGzbGerppVO3PV6dNTz3aZ0wthXhxTCbuUZ2TVl7cQGMxcU8uVRqU1UmId9fxc9yUWruglT4en3d4-2A4pGpWWkN4lMG7Qk1RKbo8cyTOmzdjwEJsgnB7BQc8XfEenb66qxSrQi-M9_aTsCyRB57UvXf1IEZ7bPWW4"/>
+<div class="flex-1">
+<div class="flex justify-between items-baseline">
+<p class="text-xs font-bold text-primary">Morgan Chase</p>
+<span class="text-[10px] text-on-surface-variant">08:42 AM</span>
+</div>
+<p class="text-[11px] font-semibold text-primary truncate mt-0.5">Investment Deck Feedback</p>
+<p class="text-[10px] text-slate-400 truncate mt-0.5">Hi Arjun, I've reviewed the latest projections and have some thoughts...</p>
+</div>
+</div>
+<!-- Email Row 2 -->
+<div class="flex items-start gap-3">
+<img class="w-8 h-8 rounded-full shadow-sm" data-alt="circular profile icon for Sarah Lee" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPNUAW858IWqyDNhFG_mRtDkuKqvBbSrzNseOuh1Ov8OLGk-mgI8vlCQcT3EwxIAiK7QPMhTh_DYaynSYVg6xGXanubQX8UUHbtQVB8TVjKl0JJkhRyxaTPoifpZVHHX-U7uNa5UMHS80OqMpB7vknOJCoJgW3JwQmQKB9TY4-i2puRlDIB8dPYHZHhrtNAsHTp4E0o_fZTTyABNrES-mu4PO4eAYYqF_7jO5QIHST-vmzHqFZsedX_XI_zHnI_iwEzqrZQD2eUJU"/>
+<div class="flex-1">
+<div class="flex justify-between items-baseline">
+<p class="text-xs font-bold text-primary">Sarah Lee</p>
+<span class="text-[10px] text-on-surface-variant">Yesterday</span>
+</div>
+<p class="text-[11px] font-semibold text-primary truncate mt-0.5">Onboarding Documents</p>
+<p class="text-[10px] text-slate-400 truncate mt-0.5">Please sign the attached NDA for the Project Skyfall evaluation.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar Shell (Mobile) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)] border-t border-slate-100">
+<a class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="query_stats">query_stats</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Tasks</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Events</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+<!-- Floating Action Button -->
+<button class="fixed bottom-24 right-6 md:bottom-8 md:right-8 w-14 h-14 bg-gradient-premium text-white rounded-full shadow-xl flex items-center justify-center group active:scale-95 transition-transform z-40">
+<span class="material-symbols-outlined text-2xl group-hover:rotate-90 transition-transform">add</span>
+</button>
+</body></html>

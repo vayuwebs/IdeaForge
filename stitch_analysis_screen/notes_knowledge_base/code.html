@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge - Notes Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f7f9fb",
+                        "primary-container": "#1e3a5f",
+                        "tertiary-fixed": "#c8e6ff",
+                        "on-primary-fixed-variant": "#2d486d",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface-container-high": "#e6e8ea",
+                        "on-secondary": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "surface-tint": "#455f87",
+                        "surface-container": "#eceef0",
+                        "on-secondary-container": "#004a7d",
+                        "surface-dim": "#d8dadc",
+                        "primary": "#022448",
+                        "outline-variant": "#c4c6cf",
+                        "on-primary-fixed": "#001c3b",
+                        "on-surface-variant": "#43474e",
+                        "inverse-primary": "#adc8f5",
+                        "on-background": "#191c1e",
+                        "on-tertiary-fixed": "#001e2f",
+                        "on-secondary-fixed": "#001d36",
+                        "secondary-container": "#7cbaff",
+                        "on-error-container": "#93000a",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "surface-variant": "#e0e3e5",
+                        "tertiary": "#00273b",
+                        "secondary-fixed": "#d1e4ff",
+                        "secondary-fixed-dim": "#9ecaff",
+                        "surface-container-highest": "#e0e3e5",
+                        "secondary": "#0b61a1",
+                        "surface-bright": "#f7f9fb",
+                        "on-secondary-fixed-variant": "#00497c",
+                        "tertiary-fixed-dim": "#a7cbe8",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#d5e3ff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f2f4f6",
+                        "on-tertiary-fixed-variant": "#264a62",
+                        "on-primary-container": "#8aa4cf",
+                        "surface": "#f7f9fb",
+                        "tertiary-container": "#163d54",
+                        "primary-fixed-dim": "#adc8f5",
+                        "on-surface": "#191c1e",
+                        "outline": "#74777f",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#2d3133",
+                        "on-tertiary-container": "#84a8c3"
+                    },
+                    fontFamily: {
+                        "headline": ["Plus Jakarta Sans"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            grid-auto-rows: min-content;
+            gap: 1.5rem;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e0e3e5; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c4c6cf; }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface">
+<!-- SideNavBar Anchor -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-50">
+<div class="mb-10 px-2">
+<h1 class="text-xl font-bold text-white tracking-tight">IDEAFORGE</h1>
+<p class="text-[10px] text-on-primary-container font-medium tracking-widest uppercase">The Financial Atelier</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+                Overview
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+                Portfolio Valuator
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">lightbulb</span>
+                Idea Evaluator
+            </a>
+<!-- Active State: Management maps to current page intent -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/10 text-white border-l-4 border-[#0B61A1] font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">tactic</span>
+                Project Management
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+                Team Leaderboard
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">assessment</span>
+                Reports
+            </a>
+</nav>
+<div class="mt-auto space-y-1 pt-6 border-t border-white/10">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+                Settings
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-medium text-sm" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+                My Account
+            </a>
+<button class="mt-4 w-full bg-secondary text-white py-2.5 rounded-lg font-semibold text-sm shadow-lg shadow-primary/20 active:scale-95 transition-all">New IdeaForge</button>
+</div>
+</aside>
+<!-- TopNavBar Anchor -->
+<header class="fixed top-0 left-[240px] right-0 h-16 bg-[#F7F9FB] flex items-center justify-between px-8 z-40">
+<div class="flex items-center flex-1 max-w-2xl">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full bg-surface-container-lowest border-none rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-secondary/20 placeholder:text-on-surface-variant/50 shadow-sm" placeholder="Ask anything from your notes..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-secondary rounded-full"></span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-surface-container">
+<div class="text-right hidden sm:block">
+<p class="text-xs font-bold text-primary tracking-tight">Alexander Sterling</p>
+<p class="text-[10px] text-on-surface-variant">Chief IdeaSmith</p>
+</div>
+<img class="w-9 h-9 rounded-full object-cover ring-2 ring-white" data-alt="professional portrait of an executive in a well-lit modern office setting with neutral tones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWjVn1Uin0SZAUcB_z55EtPrVZR0H1RMdsu6FRGJDJdh6E8WDU5O_Ji4iXIT3h77uS7djQWrkqIUagARZKYQGe4qa58yRtX--st0aemdEVou2H3-_HaUaFYYPboeVQAyydfQlfuIqL_y1DdT-0WAuoKXRcwrA_1SKaHySiDAocUnWo5F5aBnmbDPzweSKVRuRWbYY4ICs-KQYdc8-Hlj86gaX_i-eSLfXrcgt9nqtj1zup--XvAHqJro4fGTa_fTuN63UKMmjI-qA"/>
+</div>
+</div>
+</header>
+<!-- Main Content Layout -->
+<main class="ml-[240px] pt-16 h-screen flex overflow-hidden">
+<!-- Left Sidebar Categories -->
+<nav class="w-64 bg-surface flex flex-col border-r border-surface-container-high py-6 px-4 shrink-0">
+<h3 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-4 px-2">Collections</h3>
+<div class="space-y-1">
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-surface-container-low text-secondary font-semibold text-sm">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">push_pin</span>
+                        Pinned
+                    </span>
+<span class="text-[10px] bg-secondary-container text-on-secondary-container px-1.5 py-0.5 rounded-full">12</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors text-sm">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+                        From Emails
+                    </span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors text-sm">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">event_note</span>
+                        Meeting Notes
+                    </span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors text-sm">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">lightbulb</span>
+                        Ideas
+                    </span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors text-sm">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+                        Decisions
+                    </span>
+</button>
+</div>
+<div class="mt-10">
+<h3 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-4 px-2">Tags</h3>
+<div class="flex flex-wrap gap-2 px-2">
+<span class="px-2 py-1 bg-surface-container text-on-surface-variant rounded-md text-[10px] font-medium">#valuation_v2</span>
+<span class="px-2 py-1 bg-surface-container text-on-surface-variant rounded-md text-[10px] font-medium">#equity_risk</span>
+<span class="px-2 py-1 bg-surface-container text-on-surface-variant rounded-md text-[10px] font-medium">#q4_planning</span>
+<span class="px-2 py-1 bg-surface-container text-on-surface-variant rounded-md text-[10px] font-medium">#m_and_a</span>
+</div>
+</div>
+</nav>
+<!-- Main Masonry Feed -->
+<section class="flex-1 overflow-y-auto bg-surface-container-low p-8">
+<!-- AI Search Result Component -->
+<div class="mb-8 bg-white/60 backdrop-blur-xl rounded-2xl border-l-4 border-secondary p-6 shadow-sm">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-secondary text-sm" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="text-xs font-bold text-primary tracking-tight">AI SUMMARY</span>
+</div>
+<p class="text-sm text-primary leading-relaxed">
+                    Based on your **Meeting Notes** from Oct 12 and the **Portfolio Analysis**, the consensus on Project Aether is to proceed with a 15% valuation haircut due to emerging market volatility. You previously tagged this as a <span class="bg-secondary/10 text-secondary px-1 rounded">#high_priority</span> decision.
+                </p>
+</div>
+<!-- Masonry Grid -->
+<div class="masonry-grid">
+<!-- Card 1 -->
+<article class="bg-surface-container-lowest p-5 rounded-xl flex flex-col gap-3 group hover:shadow-xl hover:shadow-primary/5 transition-all">
+<div class="flex justify-between items-start">
+<span class="text-[10px] font-bold text-secondary uppercase tracking-widest bg-secondary/5 px-2 py-1 rounded">Decisions</span>
+<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded text-secondary"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">push_pin</span></button>
+</div>
+</div>
+<h4 class="text-base font-bold text-primary leading-tight">Q4 Asset Allocation Strategy</h4>
+<p class="text-sm text-on-surface-variant line-clamp-3">The allocation for emerging markets will be reduced by 5% to hedge against currency fluctuations in the SE Asian sector. Reallocate to liquid gold-backed bonds...</p>
+<div class="mt-auto pt-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">mail</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Source: Email Thread</span>
+</div>
+<time class="text-[10px] text-on-surface-variant font-medium">Oct 24, 2023</time>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="bg-surface-container-lowest p-5 rounded-xl border-l-4 border-secondary flex flex-col gap-3 group hover:shadow-xl transition-all">
+<div class="flex justify-between items-start">
+<span class="text-[10px] font-bold text-on-tertiary-container uppercase tracking-widest bg-tertiary-fixed/30 px-2 py-1 rounded">Meeting Notes</span>
+<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">push_pin</span></button>
+</div>
+</div>
+<h4 class="text-base font-bold text-primary leading-tight">Aether Project Kickoff</h4>
+<p class="text-sm text-on-surface-variant line-clamp-2">Discussion on risk profiles and expected IRR. Team consensus reached on 18.5% threshold.</p>
+<div class="mt-auto pt-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">calendar_today</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Internal Calendar</span>
+</div>
+<time class="text-[10px] text-on-surface-variant font-medium">Yesterday</time>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="bg-surface-container-lowest p-5 rounded-xl flex flex-col gap-3 group hover:shadow-xl transition-all">
+<div class="flex justify-between items-start">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest bg-surface-container-high px-2 py-1 rounded">Ideas</span>
+<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">push_pin</span></button>
+</div>
+</div>
+<h4 class="text-base font-bold text-primary leading-tight">Machine Learning for Liquidity Forecasting</h4>
+<p class="text-sm text-on-surface-variant">Exploring the use of LSTM networks to predict short-term cash flow gaps. Could potentially save 2% on borrowing costs.</p>
+<div class="mt-auto pt-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">edit_note</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Draft Note</span>
+</div>
+<time class="text-[10px] text-on-surface-variant font-medium">2 hours ago</time>
+</div>
+</article>
+<!-- Card 4 -->
+<article class="bg-surface-container-lowest p-5 rounded-xl flex flex-col gap-3 group hover:shadow-xl transition-all">
+<div class="flex justify-between items-start">
+<span class="text-[10px] font-bold text-secondary uppercase tracking-widest bg-secondary/5 px-2 py-1 rounded">Decisions</span>
+<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">push_pin</span></button>
+</div>
+</div>
+<h4 class="text-base font-bold text-primary leading-tight">Vendor Termination: Silver Lining Ltd.</h4>
+<p class="text-sm text-on-surface-variant line-clamp-4">Due to repeated security audits failing the SOC2 Type II requirements, the partnership with Silver Lining will be terminated effective Dec 31. Transition plan required for client data migration.</p>
+<div class="mt-auto pt-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">mail</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Source: Legal Team</span>
+</div>
+<time class="text-[10px] text-on-surface-variant font-medium">Oct 20, 2023</time>
+</div>
+</article>
+<!-- Card 5 -->
+<article class="bg-surface-container-lowest p-5 rounded-xl flex flex-col gap-3 group hover:shadow-xl transition-all">
+<div class="flex justify-between items-start">
+<span class="text-[10px] font-bold text-on-tertiary-container uppercase tracking-widest bg-tertiary-fixed/30 px-2 py-1 rounded">Meeting Notes</span>
+<div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded"><span class="material-symbols-outlined text-[18px]">push_pin</span></button>
+</div>
+</div>
+<h4 class="text-base font-bold text-primary leading-tight">Weekly Alpha Review</h4>
+<p class="text-sm text-on-surface-variant line-clamp-2">Alpha exceeded targets by 1.2% this week. Primary driver was the tech-heavy derivative index.</p>
+<div class="mt-auto pt-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">event_available</span>
+<span class="text-[10px] text-on-surface-variant font-medium">Source: Teams Record</span>
+</div>
+<time class="text-[10px] text-on-surface-variant font-medium">Oct 22, 2023</time>
+</div>
+</article>
+</div>
+</section>
+<!-- Right Panel (Selected Note) -->
+<aside class="w-[450px] bg-white border-l border-surface-container-high flex flex-col overflow-hidden shrink-0">
+<header class="p-6 border-b border-surface-container flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined">close</span></button>
+<span class="text-[10px] font-bold text-primary tracking-widest uppercase">Note Detail</span>
+</div>
+<div class="flex gap-2">
+<button class="p-2 hover:bg-surface-container rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[20px]">share</span></button>
+<button class="p-2 hover:bg-surface-container rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+</div>
+</header>
+<div class="flex-1 overflow-y-auto p-8">
+<!-- Markdown Content Area -->
+<div class="prose prose-sm prose-slate max-w-none">
+<h1 class="text-2xl font-bold text-primary mb-6 leading-tight tracking-tight">IDEAFORGE</h1>
+<div class="flex items-center gap-4 mb-8">
+<div class="flex items-center gap-2 bg-surface-container rounded-full px-3 py-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">person</span>
+<span class="text-[10px] font-medium text-primary">By Marcus V.</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container rounded-full px-3 py-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">history</span>
+<span class="text-[10px] font-medium text-primary">Edited 4h ago</span>
+</div>
+</div>
+<div class="space-y-4 text-sm leading-relaxed text-on-surface">
+<h3 class="text-primary font-bold">Executive Summary</h3>
+<p>The following adjustments are mandated for the Q4 fiscal cycle based on the current yield curve inversion. Priority is given to liquidity preservation.</p>
+<ul class="list-disc pl-5 space-y-2 marker:text-secondary">
+<li><strong>Equities:</strong> Reduce weighting by 450bps.</li>
+<li><strong>Fixed Income:</strong> Laddered approach with focus on 2-5 year durations.</li>
+<li><strong>Commodities:</strong> 5% overweight position in industrial metals.</li>
+</ul>
+<div class="bg-surface-container-low border-l-4 border-secondary p-4 rounded-r-xl my-6">
+<p class="italic text-on-surface-variant">"The shift towards industrial metals is a hedge against supply chain disruptions expected in the Asian corridor through January." — Chief Risk Officer</p>
+</div>
+<h3 class="text-primary font-bold">Risk Factors</h3>
+<p>Market exposure to non-dollar denominated debt remains the primary concern. AI monitoring of central bank statements is suggested for real-time sentiment shifts.</p>
+</div>
+</div>
+<!-- AI Linked Sections -->
+<div class="mt-12 space-y-8">
+<div class="space-y-4">
+<h4 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-secondary">mail</span>
+                            Related Emails
+                        </h4>
+<div class="space-y-2">
+<div class="p-3 bg-surface-container-lowest rounded-xl border border-surface-container hover:border-secondary/20 transition-all cursor-pointer">
+<p class="text-xs font-bold text-primary">Re: Asset Allocation Draft</p>
+<p class="text-[10px] text-on-surface-variant">From: James K. • Oct 22</p>
+</div>
+<div class="p-3 bg-surface-container-lowest rounded-xl border border-surface-container hover:border-secondary/20 transition-all cursor-pointer">
+<p class="text-xs font-bold text-primary">Weekly Risk Assessment Hub</p>
+<p class="text-[10px] text-on-surface-variant">From: System Alpha • Oct 21</p>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<h4 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-secondary">groups</span>
+                            Related Meetings
+                        </h4>
+<div class="space-y-2">
+<div class="p-3 bg-surface-container-lowest rounded-xl border border-surface-container hover:border-secondary/20 transition-all cursor-pointer">
+<p class="text-xs font-bold text-primary">Strategy Review Oct 15</p>
+<p class="text-[10px] text-on-surface-variant">45:12 Recording available</p>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<h4 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-secondary">task_alt</span>
+                            Related Tasks
+                        </h4>
+<div class="space-y-2">
+<div class="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-xl border border-surface-container">
+<span class="material-symbols-outlined text-[18px] text-outline">radio_button_unchecked</span>
+<div>
+<p class="text-xs font-bold text-primary">Update compliance ledger</p>
+<p class="text-[10px] text-error font-medium">Due in 2 days</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- BottomNavBar (Hidden on desktop as per Shell Visibility rules) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl flex justify-around items-center px-4 py-3 pb-safe z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)]">
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">query_stats</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Management</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Calendar</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

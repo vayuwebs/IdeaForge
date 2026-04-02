@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge | Communications Management</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "background": "#f7f9fb",
+              "primary-container": "#1e3a5f",
+              "tertiary-fixed": "#c8e6ff",
+              "on-primary-fixed-variant": "#2d486d",
+              "inverse-on-surface": "#eff1f3",
+              "surface-container-high": "#e6e8ea",
+              "on-secondary": "#ffffff",
+              "on-primary": "#ffffff",
+              "surface-tint": "#455f87",
+              "surface-container": "#eceef0",
+              "on-secondary-container": "#004a7d",
+              "surface-dim": "#d8dadc",
+              "primary": "#022448",
+              "outline-variant": "#c4c6cf",
+              "on-primary-fixed": "#001c3b",
+              "on-surface-variant": "#43474e",
+              "inverse-primary": "#adc8f5",
+              "on-background": "#191c1e",
+              "on-tertiary-fixed": "#001e2f",
+              "on-secondary-fixed": "#001d36",
+              "secondary-container": "#7cbaff",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "on-tertiary": "#ffffff",
+              "surface-variant": "#e0e3e5",
+              "tertiary": "#00273b",
+              "secondary-fixed": "#d1e4ff",
+              "secondary-fixed-dim": "#9ecaff",
+              "surface-container-highest": "#e0e3e5",
+              "secondary": "#0b61a1",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#00497c",
+              "tertiary-fixed-dim": "#a7cbe8",
+              "on-error": "#ffffff",
+              "primary-fixed": "#d5e3ff",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f2f4f6",
+              "on-tertiary-fixed-variant": "#264a62",
+              "on-primary-container": "#8aa4cf",
+              "surface": "#f7f9fb",
+              "tertiary-container": "#163d54",
+              "primary-fixed-dim": "#adc8f5",
+              "on-surface": "#191c1e",
+              "outline": "#74777f",
+              "error-container": "#ffdad6",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-container": "#84a8c3"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-background font-body text-on-surface antialiased overflow-hidden h-screen flex">
+<!-- SIDEBAR (Fixed Authority) -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-50">
+<div class="mb-8 px-2">
+<h1 class="text-xl font-bold text-white tracking-tight">IdeaForge</h1>
+<p class="text-[10px] text-on-primary-container tracking-widest uppercase mt-1">The Financial Atelier</p>
+</div>
+<nav class="flex-1 space-y-1 overflow-y-auto no-scrollbar">
+<!-- Navigation Items Mapping from JSON -->
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="dashboard">dashboard</span>
+                Overview
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="account_balance">account_balance</span>
+                Portfolio Valuator
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="lightbulb">lightbulb</span>
+                Idea Evaluator
+            </a>
+<!-- Active State: Project Management mapped to current context -->
+<a class="flex items-center gap-3 px-3 py-2.5 bg-white/10 text-white border-l-4 border-[#0B61A1] font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="tactic">tactic</span>
+                Project Management
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="groups">groups</span>
+                Team Leaderboard
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="assessment">assessment</span>
+                Reports
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="settings">settings</span>
+                Settings
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white hover:bg-white/5 transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="contact_support">contact_support</span>
+                Support
+            </a>
+</nav>
+<div class="mt-auto pt-6 border-t border-white/10">
+<button class="w-full bg-gradient-to-br from-[#022448] to-[#0B61A1] text-white py-2.5 rounded-lg text-sm font-semibold mb-6 flex items-center justify-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+                New Valuation
+            </button>
+<a class="flex items-center gap-3 px-3 py-2.5 text-slate-300 hover:text-white transition-colors rounded-lg font-['Plus_Jakarta_Sans'] text-sm font-medium" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="person">person</span>
+                My Account
+            </a>
+</div>
+</aside>
+<!-- TOP BAR (Sticky) -->
+<header class="fixed top-0 right-0 left-[240px] z-40 bg-[#F7F9FB] flex justify-between items-center px-8 py-4 max-w-[calc(100%-240px)]">
+<div class="flex items-center gap-6">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" data-icon="search">search</span>
+<input class="bg-surface-container-lowest border-none rounded-lg pl-10 pr-4 py-2 text-sm w-72 focus:ring-1 focus:ring-secondary/20 transition-all" placeholder="Search ideas or emails..." type="text"/>
+</div>
+<nav class="flex items-center gap-6 font-['Plus_Jakarta_Sans'] text-sm font-medium tracking-tight">
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Dashboard</a>
+<a class="text-[#0B61A1] font-semibold" href="#">Analytics</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">History</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-500 hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-slate-200">
+<div class="text-right">
+<p class="text-xs font-semibold text-primary">Alexander Sterling</p>
+<p class="text-[10px] text-on-surface-variant uppercase tracking-tighter">Managing Partner</p>
+</div>
+<img alt="User Profile" class="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow-sm" data-alt="professional headshot of a mature businessman with a confident expression, soft corporate studio lighting, clean gray background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB5__vVyxdajvuv3fqZqkOXT_Iw_lZEHmrppBNdmD_ScKQ8i02b4xjZgszX5XyuqECOTBfZ3YRQs-L_UDLA4x4asDGcJo7ar8pN1_oSHbiAHgWxNoeF3d560T1b4ftGQWL1egIesc8fpqY5RZpa0unN1Y-wYQHeZGw0eQs9xvuDYJtThPs0D--_ZwD58OprAAS0unJ0wdPt4WtB5h9EU_KS1xKCMxQnuGE6meBOg2bYwSNG0yaKBR971gPu3ENMhLfFL6FVGxGyAr8"/>
+</div>
+</div>
+</header>
+<!-- MAIN CONTENT AREA -->
+<main class="ml-[240px] mt-[72px] flex flex-1 h-[calc(100vh-72px)] overflow-hidden">
+<!-- COLUMN 1: ACCOUNTS & FOLDERS (260px) -->
+<section class="w-[260px] border-r border-slate-200 flex flex-col bg-surface overflow-y-auto no-scrollbar">
+<div class="p-6">
+<h3 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-4">Connected Accounts</h3>
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between p-2 rounded-xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs ring-2 ring-white">AS</div>
+<span class="text-sm font-medium">Work Gmail</span>
+</div>
+<span class="bg-primary text-white text-[10px] px-2 py-0.5 rounded-full font-bold">12</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-xl hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold text-xs ring-2 ring-white">V</div>
+<span class="text-sm font-medium">Valuator Pro</span>
+</div>
+<span class="text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full font-bold">4</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-xl hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xs ring-2 ring-white">P</div>
+<span class="text-sm font-medium">Personal</span>
+</div>
+</div>
+</div>
+<div class="mt-8 space-y-1">
+<h3 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-4">Folders</h3>
+<a class="flex items-center gap-3 px-3 py-2 text-sm font-medium text-secondary bg-secondary/5 rounded-lg" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="inbox" style="font-variation-settings: 'FILL' 1;">inbox</span>
+                        Inbox
+                    </a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="star">star</span>
+                        Starred
+                    </a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="send">send</span>
+                        Sent
+                    </a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm font-medium text-[#0B61A1] hover:bg-blue-50 transition-colors rounded-lg mt-4 border border-dashed border-blue-200" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="auto_awesome">auto_awesome</span>
+                        AI Extracted Important
+                    </a>
+</div>
+</div>
+</section>
+<!-- COLUMN 2: EMAIL LIST (380px) -->
+<section class="w-[400px] border-r border-slate-200 flex flex-col bg-surface-container-low overflow-hidden">
+<div class="p-6 space-y-4">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" data-icon="search">search</span>
+<input class="w-full bg-surface-container-lowest border-none rounded-xl pl-10 pr-4 py-3 text-sm focus:ring-2 focus:ring-secondary/10 shadow-sm transition-all" placeholder="Search in Inbox..." type="text"/>
+</div>
+<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+<button class="whitespace-nowrap px-4 py-1.5 bg-primary text-white text-xs font-semibold rounded-full shadow-sm">All</button>
+<button class="whitespace-nowrap px-4 py-1.5 bg-surface-container-highest text-on-surface-variant text-xs font-medium rounded-full hover:bg-slate-200 transition-colors">Unread</button>
+<button class="whitespace-nowrap px-4 py-1.5 bg-surface-container-highest text-on-surface-variant text-xs font-medium rounded-full hover:bg-slate-200 transition-colors">Attachments</button>
+<button class="whitespace-nowrap px-4 py-1.5 bg-surface-container-highest text-on-surface-variant text-xs font-medium rounded-full hover:bg-slate-200 transition-colors">AI Priority</button>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto no-scrollbar">
+<!-- Email Row 1 -->
+<div class="px-4 py-5 bg-white border-l-4 border-secondary cursor-pointer hover:bg-blue-50/30 transition-colors">
+<div class="flex gap-3">
+<img alt="Sender Avatar" class="w-10 h-10 rounded-full flex-shrink-0 object-cover" data-alt="headshot of a female executive in a navy blazer, professional corporate environment, blurred office background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlXeA1rBSwfeVXT0kE6errO9Xaoev_obWzFDIIW75cV8Vyp9oOi16mztUXzJkv4ITAO6khFASMYp40rpEz8gAXBDh2eKG-RI-2cJTSpfxqnLQlJS8cFfBiOynM9M8Mc-PrAOTYXWvCIzH8S8d4TMCv-FLCf8QGwqRqwKWrx5MhETgwAl0V-EJ2hNN-yd6ehLdBOsw2gzpheaj97g_615Eexh1q807t46uz5mQpyjIR2oLcFYIn4bevCAQe070w1wnfIHaya6D6xjQ"/>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-sm font-bold text-primary truncate">Elena Rodriguez</h4>
+<span class="text-[10px] text-on-surface-variant font-medium">10:42 AM</span>
+</div>
+<p class="text-xs font-semibold text-on-surface mt-0.5 truncate">Project Alpha: Final Valuation Report Draft</p>
+<p class="text-[11px] text-on-surface-variant mt-1 line-clamp-2">Hi Alex, I've finished the initial draft for the Alpha acquisition valuation. There are some discrepancies in...</p>
+<div class="mt-2 flex items-center gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[10px] mr-1" data-icon="push_pin" style="font-variation-settings: 'FILL' 1;">push_pin</span>
+                                    AI: Urgent
+                                </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Email Row 2 -->
+<div class="px-4 py-5 border-b border-slate-100 cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex gap-3 opacity-80">
+<div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-xs flex-shrink-0">JS</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-sm font-medium text-primary truncate">Julian Smith</h4>
+<span class="text-[10px] text-on-surface-variant font-medium">9:15 AM</span>
+</div>
+<p class="text-xs text-on-surface truncate">Weekly Portfolio Recap - Q3 W2</p>
+<p class="text-[11px] text-on-surface-variant mt-1 line-clamp-2">The latest figures from the tech portfolio show a significant upward trend in the SaaS sector...</p>
+</div>
+</div>
+</div>
+<!-- Email Row 3 -->
+<div class="px-4 py-5 border-b border-slate-100 cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex gap-3">
+<img alt="Sender Avatar" class="w-10 h-10 rounded-full flex-shrink-0 object-cover" data-alt="portrait of a focused man in a business suit, looking off camera, modern architectural background, professional lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLiFMHdnWMK5ziybQ4-1SxFJmhfmHKrtRXHo5rK51P6WO_Kvo11T88N7RtjvKpsqsB6S-NMzBD5ZMK8wr-2fcC7AK2LWFHRdk87Bsg_YtvCWeP3ZkmHCAljifwhkAq95Qowuu86Kx2R-7PvAqB9hv_lE2FY7YUNi-5W75fY9YSgtE_wwtSrv-Kz9dHWuNujPRfUC0WfLLXDXkIP2sj18IMe2LmcDY9oZ1Gz3s9u7cumV3WtaDV1kIFskQbi1QN0lCbbqIrJhXwDk4"/>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-sm font-bold text-primary truncate">Marcus Thorne</h4>
+<span class="text-[10px] text-on-surface-variant font-medium">Yesterday</span>
+</div>
+<p class="text-xs font-semibold text-on-surface mt-0.5 truncate">Investment Opportunity: Green Horizon Energy</p>
+<p class="text-[11px] text-on-surface-variant mt-1 line-clamp-2">Alex, have you seen the prospectus for the Green Horizon Series B? The valuation seems conservative given the...</p>
+<div class="mt-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[10px] mr-1" data-icon="push_pin" style="font-variation-settings: 'FILL' 1;">push_pin</span>
+                                    AI: Urgent
+                                </span>
+</div>
+</div>
+</div>
+</div>
+<!-- More Rows for Scroll -->
+<div class="px-4 py-5 border-b border-slate-100 cursor-pointer hover:bg-surface-container transition-colors" v-for="i in 5">
+<div class="flex gap-3 opacity-60">
+<div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 font-bold text-xs flex-shrink-0">NB</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start">
+<h4 class="text-sm font-medium text-primary truncate">Newsletter: Bloomberg</h4>
+<span class="text-[10px] text-on-surface-variant font-medium">Sep 12</span>
+</div>
+<p class="text-xs text-on-surface truncate">The Morning Briefing: Fed Decisions</p>
+<p class="text-[11px] text-on-surface-variant mt-1 line-clamp-1">Here is what you need to know today about the market...</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- COLUMN 3: EMAIL READER (Flexible) -->
+<section class="flex-1 bg-surface-container-lowest flex flex-col relative">
+<!-- Action Toolbar -->
+<div class="px-8 py-4 border-b border-slate-100 flex justify-between items-center bg-white/50 backdrop-blur-sm sticky top-0 z-10">
+<div class="flex items-center gap-2">
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-on-surface-variant" title="Reply">
+<span class="material-symbols-outlined text-xl" data-icon="reply">reply</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-on-surface-variant" title="Reply All">
+<span class="material-symbols-outlined text-xl" data-icon="reply_all">reply_all</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-on-surface-variant" title="Forward">
+<span class="material-symbols-outlined text-xl" data-icon="forward">forward</span>
+</button>
+<div class="w-px h-5 bg-slate-200 mx-1"></div>
+<button class="p-2 hover:bg-error-container/20 hover:text-error rounded-lg transition-colors text-on-surface-variant" title="Delete">
+<span class="material-symbols-outlined text-xl" data-icon="delete">delete</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-on-surface-variant" title="Save as Note">
+<span class="material-symbols-outlined text-xl" data-icon="bookmark_add">bookmark_add</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">1 of 42 messages</span>
+<div class="flex gap-1">
+<button class="p-1 hover:bg-surface-container-low rounded-md transition-colors"><span class="material-symbols-outlined text-lg" data-icon="chevron_left">chevron_left</span></button>
+<button class="p-1 hover:bg-surface-container-low rounded-md transition-colors"><span class="material-symbols-outlined text-lg" data-icon="chevron_right">chevron_right</span></button>
+</div>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto p-10 no-scrollbar">
+<!-- Subject & Sender -->
+<div class="max-w-3xl mx-auto">
+<h2 class="text-2xl font-bold text-primary leading-tight mb-6">Project Alpha: Final Valuation Report Draft</h2>
+<div class="flex items-center justify-between mb-10">
+<div class="flex items-center gap-4">
+<img alt="Sender" class="w-12 h-12 rounded-full object-cover" data-alt="headshot of a female executive in a navy blazer, professional corporate environment, blurred office background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBymcRDMekRP6rJtBi1nR_0pqHkfO4si9SQtNWSP1drOp8DvYV3WiInV_T0T2CW9zETpt4tolYCODrmFfm5x6g0KBOpAZCOwymDyopKmz8CD0LaaT0QYGDSYVutzdMME8ksXMqQDg6ie6wBnBujeD3Mmp32P2EXN-h7lnqMLJuXQhptGxAkgtGJyKxTF8KUkEzNVNNV6cMkJsh8AvUaMRdfH7H9q7X9go838jEWTeHzwTxcI6w4a2K9Qsg8xNyMbkf6nHMME_S2mEw"/>
+<div>
+<h5 class="text-sm font-bold text-primary">Elena Rodriguez <span class="font-medium text-on-surface-variant ml-2 text-xs">&lt;elena.r@valuator.ai&gt;</span></h5>
+<p class="text-xs text-on-surface-variant mt-0.5">To: Alexander Sterling <span class="text-[10px] border border-slate-200 px-1 rounded ml-1">Work Gmail</span></p>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">Today, Oct 24 • 10:42 AM</p>
+</div>
+<!-- AI Summary Card (Modern Blue Box) -->
+<div class="bg-blue-50/50 rounded-2xl p-6 mb-10 border border-blue-100 flex gap-4">
+<div class="flex-shrink-0">
+<div class="w-10 h-10 bg-[#0B61A1] rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+<span class="material-symbols-outlined" data-icon="auto_awesome" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+</div>
+<div>
+<h4 class="text-xs font-bold text-[#0B61A1] uppercase tracking-widest mb-1">AI Intelligence Summary</h4>
+<p class="text-sm text-primary leading-relaxed">Elena has completed the Draft for Project Alpha. Key focus needed on <strong>Revenue Forecast Adjustments</strong> and the <strong>Discount Rate</strong> calculation which is currently higher than market average. Action required: Approval for sending to the client by Friday EOD.</p>
+</div>
+</div>
+<!-- Email Body Text -->
+<article class="text-on-surface leading-relaxed space-y-4 text-[15px] mb-12">
+<p>Hi Alex,</p>
+<p>I’ve attached the final draft of the valuation report for Project Alpha. Following our discussion on Monday, I adjusted the EBITDA multiples for the comparable peer group, but there are still a few areas that feel a bit sensitive.</p>
+<p>Specifically, the long-term growth rate of 3.5% might be seen as aggressive by the buyer's auditors. I’ve included a sensitivity analysis on page 14 that shows the impact if we drop that to 2.5%.</p>
+<p>Could you take a quick look particularly at the Capital Expenditure assumptions for years 3-5? I want to make sure they align with the strategic expansion roadmap you discussed with their CFO.</p>
+<p>Best regards,<br/>Elena</p>
+</article>
+<!-- Attachment -->
+<div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-surface-container-low w-fit hover:bg-surface-container-high transition-colors cursor-pointer mb-12">
+<div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-error">
+<span class="material-symbols-outlined" data-icon="picture_as_pdf" style="font-variation-settings: 'FILL' 1;">picture_as_pdf</span>
+</div>
+<div class="pr-6">
+<p class="text-xs font-bold text-primary">Alpha_Valuation_Draft_v2.pdf</p>
+<p class="text-[10px] text-on-surface-variant">2.4 MB • PDF Document</p>
+</div>
+</div>
+<!-- AI Composer Box -->
+<div class="border-t border-slate-100 pt-8 pb-10">
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+<div class="px-5 py-3 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
+<div class="flex items-center gap-3">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Send from</span>
+<select class="text-xs font-semibold bg-transparent border-none p-0 focus:ring-0 text-secondary cursor-pointer">
+<option>Alexander Sterling (Work Gmail)</option>
+<option>A. Sterling (Valuator Pro)</option>
+</select>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-sm text-on-surface-variant" data-icon="attach_file">attach_file</span>
+<span class="material-symbols-outlined text-sm text-on-surface-variant" data-icon="text_format">text_format</span>
+</div>
+</div>
+<div class="p-6">
+<textarea class="w-full border-none focus:ring-0 p-0 text-sm min-h-[100px] resize-none" placeholder="Click to reply or use AI for a quick draft..."></textarea>
+<div class="mt-6 flex items-center justify-between">
+<button class="bg-primary text-white px-6 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2 active:scale-95 transition-transform">
+                                        Send Message
+                                        <span class="material-symbols-outlined text-sm" data-icon="send">send</span>
+</button>
+<!-- ✨ AI Draft CTA -->
+<div class="relative group">
+<button class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm" data-icon="auto_awesome" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+                                            ✨ AI Draft in My Voice
+                                        </button>
+<!-- AI Draft Preview (Tooltip/Popup Style) -->
+<div class="absolute bottom-full right-0 mb-4 w-[340px] bg-white rounded-2xl shadow-2xl border border-blue-100 p-5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 z-20">
+<div class="flex items-center gap-2 mb-3">
+<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+<p class="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Valuator AI Draft</p>
+</div>
+<p class="text-xs text-on-surface leading-relaxed mb-4">"Thanks Elena. Excellent work on the EBITDA multiples. I'll review the growth rate sensitivity analysis today and get back to you with comments on the CapEx assumptions before the client meeting. Let's aim for a Friday EOD delivery."</p>
+<div class="flex gap-2">
+<button class="flex-1 py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg hover:bg-blue-700 transition-colors">Use Draft</button>
+<button class="flex-1 py-1.5 bg-surface-container-low text-primary text-[10px] font-bold rounded-lg hover:bg-surface-container-high transition-colors">Edit Draft</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- MOBILE NAVIGATION (Hidden on Desktop) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/80 backdrop-blur-xl flex justify-around items-center px-4 py-3 pb-safe z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)] border-t border-slate-100">
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="query_stats">query_stats</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1" href="#">
+<span class="material-symbols-outlined" data-icon="assignment" style="font-variation-settings: 'FILL' 1;">assignment</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Management</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Calendar</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

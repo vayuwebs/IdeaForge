@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge | Analysis in Progress</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f7f9fb",
+                        "primary-container": "#1e3a5f",
+                        "tertiary-fixed": "#c8e6ff",
+                        "on-primary-fixed-variant": "#2d486d",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface-container-high": "#e6e8ea",
+                        "on-secondary": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "surface-tint": "#455f87",
+                        "surface-container": "#eceef0",
+                        "on-secondary-container": "#004a7d",
+                        "surface-dim": "#d8dadc",
+                        "primary": "#022448",
+                        "outline-variant": "#c4c6cf",
+                        "on-primary-fixed": "#001c3b",
+                        "on-surface-variant": "#43474e",
+                        "inverse-primary": "#adc8f5",
+                        "on-background": "#191c1e",
+                        "on-tertiary-fixed": "#001e2f",
+                        "on-secondary-fixed": "#001d36",
+                        "secondary-container": "#7cbaff",
+                        "on-error-container": "#93000a",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "surface-variant": "#e0e3e5",
+                        "tertiary": "#00273b",
+                        "secondary-fixed": "#d1e4ff",
+                        "secondary-fixed-dim": "#9ecaff",
+                        "surface-container-highest": "#e0e3e5",
+                        "secondary": "#0b61a1",
+                        "surface-bright": "#f7f9fb",
+                        "on-secondary-fixed-variant": "#00497c",
+                        "tertiary-fixed-dim": "#a7cbe8",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#d5e3ff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f2f4f6",
+                        "on-tertiary-fixed-variant": "#264a62",
+                        "on-primary-container": "#8aa4cf",
+                        "surface": "#f7f9fb",
+                        "tertiary-container": "#163d54",
+                        "primary-fixed-dim": "#adc8f5",
+                        "on-surface": "#191c1e",
+                        "outline": "#74777f",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#2d3133",
+                        "on-tertiary-container": "#84a8c3"
+                    },
+                    fontFamily: {
+                        "headline": ["Plus Jakarta Sans"],
+                        "body": ["Plus Jakarta Sans"],
+                        "label": ["Plus Jakarta Sans"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { border-color: rgba(11, 97, 161, 0.1); }
+            50% { border-color: rgba(11, 97, 161, 0.4); }
+        }
+        .pulse-border {
+            animation: pulse-subtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 2s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface min-h-screen flex items-center justify-center p-6">
+<!-- Loading Card Container -->
+<main class="w-full max-w-[480px] bg-surface-container-lowest rounded-xl p-10 shadow-[0_20px_40px_rgba(2,36,72,0.08)] border border-transparent pulse-border flex flex-col items-center">
+<!-- Logo Branding -->
+<div class="mb-8 flex flex-col items-center">
+<div class="bg-primary-container w-14 h-14 rounded-xl flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-white text-3xl" data-icon="account_balance">account_balance</span>
+</div>
+<h2 class="font-headline text-xs font-bold tracking-[0.2em] text-on-primary-fixed-variant uppercase">IdeaForge</h2>
+</div>
+<!-- Heading -->
+<div class="text-center mb-10">
+<h1 class="font-headline text-2xl font-medium tracking-tight text-on-surface mb-2">Analysing your idea...</h1>
+<p class="text-on-surface-variant text-sm font-medium">Our engine is evaluating market signals and fiscal feasibility.</p>
+</div>
+<!-- Progress Steps -->
+<div class="w-full space-y-6 mb-10">
+<!-- Completed Step -->
+<div class="flex items-center gap-4">
+<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-green-50 text-green-600">
+<span class="material-symbols-outlined text-[18px]" data-icon="check" style="font-variation-settings: 'wght' 600">check</span>
+</div>
+<span class="text-on-surface text-sm font-medium">Searching real market data</span>
+</div>
+<!-- Completed Step -->
+<div class="flex items-center gap-4">
+<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-green-50 text-green-600">
+<span class="material-symbols-outlined text-[18px]" data-icon="check" style="font-variation-settings: 'wght' 600">check</span>
+</div>
+<span class="text-on-surface text-sm font-medium">Identifying competitors</span>
+</div>
+<!-- Active Step -->
+<div class="flex items-center gap-4">
+<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center text-secondary animate-spin-slow">
+<span class="material-symbols-outlined text-[20px]" data-icon="progress_activity">progress_activity</span>
+</div>
+<span class="text-secondary font-semibold text-sm">Calculating score dimensions</span>
+</div>
+<!-- Pending Step -->
+<div class="flex items-center gap-4 opacity-40">
+<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+</div>
+<span class="text-on-surface text-sm font-medium">Building your full report</span>
+</div>
+<!-- Pending Step -->
+<div class="flex items-center gap-4 opacity-40">
+<div class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+</div>
+<span class="text-on-surface text-sm font-medium">Generating pitch deck content</span>
+</div>
+</div>
+<!-- Progress Bar -->
+<div class="w-full mb-4">
+<div class="h-1.5 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-secondary w-[65%] rounded-full transition-all duration-1000"></div>
+</div>
+</div>
+<!-- Timer Label -->
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm" data-icon="timer">timer</span>
+<span class="text-[11px] font-medium tracking-wider uppercase">Estimated time: ~12 seconds</span>
+</div>
+</main>
+<!-- Visual Polish: Decorative Tonal Elements -->
+<div class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none overflow-hidden">
+<div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-secondary/5 blur-[120px] rounded-full"></div>
+<div class="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] bg-primary/5 blur-[100px] rounded-full"></div>
+</div>
+</body></html>

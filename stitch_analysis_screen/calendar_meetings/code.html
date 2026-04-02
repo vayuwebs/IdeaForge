@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IdeaForge - Calendar &amp; Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "background": "#f7f9fb",
+              "primary-container": "#1e3a5f",
+              "tertiary-fixed": "#c8e6ff",
+              "on-primary-fixed-variant": "#2d486d",
+              "inverse-on-surface": "#eff1f3",
+              "surface-container-high": "#e6e8ea",
+              "on-secondary": "#ffffff",
+              "on-primary": "#ffffff",
+              "surface-tint": "#455f87",
+              "surface-container": "#eceef0",
+              "on-secondary-container": "#004a7d",
+              "surface-dim": "#d8dadc",
+              "primary": "#022448",
+              "outline-variant": "#c4c6cf",
+              "on-primary-fixed": "#001c3b",
+              "on-surface-variant": "#43474e",
+              "inverse-primary": "#adc8f5",
+              "on-background": "#191c1e",
+              "on-tertiary-fixed": "#001e2f",
+              "on-secondary-fixed": "#001d36",
+              "secondary-container": "#7cbaff",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "on-tertiary": "#ffffff",
+              "surface-variant": "#e0e3e5",
+              "tertiary": "#00273b",
+              "secondary-fixed": "#d1e4ff",
+              "secondary-fixed-dim": "#9ecaff",
+              "surface-container-highest": "#e0e3e5",
+              "secondary": "#0b61a1",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#00497c",
+              "tertiary-fixed-dim": "#a7cbe8",
+              "on-error": "#ffffff",
+              "primary-fixed": "#d5e3ff",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f2f4f6",
+              "on-tertiary-fixed-variant": "#264a62",
+              "on-primary-container": "#8aa4cf",
+              "surface": "#f7f9fb",
+              "tertiary-container": "#163d54",
+              "primary-fixed-dim": "#adc8f5",
+              "on-surface": "#191c1e",
+              "outline": "#74777f",
+              "error-container": "#ffdad6",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-container": "#84a8c3"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+      .hide-scrollbar::-webkit-scrollbar { display: none; }
+      .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased overflow-hidden">
+<!-- SideNavBar Integration -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-50">
+<div class="mb-10 px-2">
+<h1 class="text-xl font-bold text-white tracking-tight">IdeaForge</h1>
+<p class="text-[10px] text-blue-400 font-medium tracking-widest uppercase">The Financial Atelier</p>
+</div>
+<nav class="flex-1 space-y-1">
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Overview</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_balance">account_balance</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Portfolio Valuator</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="lightbulb">lightbulb</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Idea Evaluator</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/10 text-white border-l-4 border-[#0B61A1] transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="tactic">tactic</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Project Management</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="groups">groups</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Team Leaderboard</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="assessment">assessment</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Reports</span>
+</div>
+</nav>
+<div class="mt-auto space-y-1">
+<div class="px-3 py-4">
+<button class="w-full py-2.5 bg-secondary text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+                    New Valuation
+                </button>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">Settings</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span class="font-['Plus_Jakarta_Sans'] text-sm tracking-[-0.02em] font-medium">My Account</span>
+</div>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="ml-[240px] h-screen flex flex-col relative overflow-hidden">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-[#F7F9FB] sticky top-0 z-40">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-2 text-primary font-semibold text-lg tracking-tight">
+<span class="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
+                    Calendar
+                </div>
+<div class="flex items-center bg-surface-container-low rounded-full p-1 h-10">
+<button class="px-4 py-1.5 text-xs font-semibold text-on-surface-variant">Day</button>
+<button class="px-4 py-1.5 text-xs font-semibold text-on-surface-variant">Week</button>
+<button class="px-4 py-1.5 text-xs font-semibold bg-white rounded-full shadow-sm text-primary">Month</button>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-slate-500">
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors" data-icon="search">search</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors" data-icon="notifications">notifications</span>
+</div>
+<button class="bg-primary text-white px-6 py-2 rounded-lg text-sm font-medium flex items-center gap-2 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[18px]" data-icon="videocam">videocam</span>
+                    + New Meeting
+                </button>
+<img alt="User Profile" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" data-alt="Close up portrait of a professional corporate woman with a confident expression, neutral background, cinematic soft office lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC4zSHhhhVdTNfTki25m097S5zujC3ZgV2441089r54rA_REWe5Y73odrN591vcFy-vAMWNZYNog4DnNLZHnSvF_jvlGERKP0IQaORej-0WVev44Uj4AdZtv3VV9de1iu1SRA_nTEqm5MWjQVShuYaNawvFkuFuN4YEfvLO6AKgPW05AJvucCQJ0fMHQ-PwcEzseLrihg40dXkAQAKXFfIIKAnsGieil2cN3nyeYvgbGujBEZuIctbBYZSHDZy-lnYlxyvm7FBR3U"/>
+</div>
+</header>
+<!-- Main Content Area: Calendar Grid + Right Panel -->
+<div class="flex-1 flex overflow-hidden p-6 gap-6">
+<!-- Calendar Section -->
+<section class="flex-1 flex flex-col bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_rgba(2,36,72,0.04)] overflow-hidden">
+<!-- Days of week -->
+<div class="grid grid-cols-7 border-b border-surface-container">
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Mon</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Tue</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400 text-secondary">Wed</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Thu</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Fri</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Sat</div>
+<div class="py-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">Sun</div>
+</div>
+<!-- Calendar Grid -->
+<div class="flex-1 grid grid-cols-7 auto-rows-fr">
+<!-- Previous Month -->
+<div class="p-3 border-r border-b border-surface-container text-slate-300 text-sm font-medium">31</div>
+<!-- Current Month -->
+<div class="p-3 border-r border-b border-surface-container flex flex-col gap-1.5 group cursor-pointer hover:bg-surface-container-low transition-colors">
+<span class="text-sm font-medium text-slate-600">1</span>
+<div class="px-2 py-0.5 bg-blue-50 text-secondary text-[10px] font-medium rounded-md truncate">Team Sync</div>
+</div>
+<div class="p-3 border-r border-b border-surface-container flex flex-col gap-1.5 cursor-pointer hover:bg-surface-container-low">
+<span class="text-sm font-medium text-slate-600">2</span>
+</div>
+<div class="p-3 border-r border-b border-surface-container flex flex-col gap-1.5 cursor-pointer hover:bg-surface-container-low">
+<span class="text-sm font-medium text-slate-600">3</span>
+<div class="px-2 py-0.5 bg-orange-50 text-orange-600 text-[10px] font-medium rounded-md truncate">Board Prep</div>
+</div>
+<!-- Row 2 -->
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">4</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">5</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">6</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">7</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">8</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">9</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">10</div>
+<!-- Row 3 -->
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">11</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">12</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">13</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">14</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">15</div>
+<!-- TODAY Highlight -->
+<div class="p-3 border-r border-b border-surface-container flex flex-col gap-1.5 bg-blue-50/50 relative overflow-hidden">
+<div class="absolute left-0 top-0 w-1 h-full bg-secondary"></div>
+<span class="text-sm font-bold text-secondary">16</span>
+<div class="px-2 py-0.5 bg-secondary text-white text-[10px] font-medium rounded-md truncate">09:00 Standup</div>
+<div class="px-2 py-0.5 bg-green-50 text-green-700 text-[10px] font-medium rounded-md truncate">11:00 Demo</div>
+</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">17</div>
+<!-- Remaining Rows (Partial representation for visual layout) -->
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">18</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">19</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">20</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">21</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">22</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">23</div>
+<div class="p-3 border-r border-b border-surface-container text-sm font-medium text-slate-600">24</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">25</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">26</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">27</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">28</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">29</div>
+<div class="p-3 border-r border-surface-container text-sm font-medium text-slate-600">30</div>
+<div class="p-3 text-sm font-medium text-slate-300">1</div>
+</div>
+</section>
+<!-- Right Panel: Selected Day Timeline -->
+<aside class="w-[340px] flex flex-col bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_rgba(2,36,72,0.04)] overflow-hidden">
+<div class="p-6 border-b border-surface-container">
+<h3 class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">Schedule</h3>
+<h2 class="text-xl font-bold text-primary">Wednesday, 16 April</h2>
+</div>
+<div class="flex-1 overflow-y-auto p-6 space-y-8 relative">
+<!-- Current Time Indicator (Floating Line) -->
+<div class="absolute top-[32%] left-0 right-0 h-[1px] bg-secondary z-10 flex items-center">
+<div class="w-2 h-2 rounded-full bg-secondary -ml-1"></div>
+<span class="ml-2 bg-secondary text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-tighter">Live</span>
+</div>
+<!-- Event 1 -->
+<div class="relative pl-8">
+<div class="absolute left-0 top-0 bottom-0 w-[2px] bg-surface-container"></div>
+<div class="absolute left-[-4px] top-0 w-[10px] h-[10px] rounded-full border-2 border-secondary bg-white"></div>
+<div class="text-[10px] font-bold text-secondary mb-1">09:00 - 10:00</div>
+<h4 class="font-bold text-on-surface mb-2">Team Standup</h4>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="videocam">videocam</span>
+<span class="text-xs text-slate-500 font-medium">meet.google.com/xyz-abc</span>
+</div>
+<button class="w-full py-2 bg-secondary text-white text-xs font-bold rounded-lg active:scale-95 transition-all">Join Meeting</button>
+</div>
+<!-- Event 2 -->
+<div class="relative pl-8 opacity-90">
+<div class="absolute left-0 top-0 bottom-0 w-[2px] bg-surface-container"></div>
+<div class="absolute left-[-4px] top-0 w-[10px] h-[10px] rounded-full border-2 border-green-500 bg-white"></div>
+<div class="text-[10px] font-bold text-green-600 mb-1">11:00 - 12:30</div>
+<h4 class="font-bold text-on-surface mb-2">Client Demo: Apex Corp</h4>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="link">link</span>
+<span class="text-xs text-slate-500 font-medium">Internal Resources Doc</span>
+</div>
+<button class="w-full py-2 bg-surface-container-high text-primary text-xs font-bold rounded-lg active:scale-95 transition-all">Join Meeting</button>
+</div>
+<!-- Event 3 -->
+<div class="relative pl-8">
+<div class="absolute left-0 top-0 bottom-0 w-[2px] bg-surface-container"></div>
+<div class="absolute left-[-4px] top-0 w-[10px] h-[10px] rounded-full border-2 border-slate-300 bg-white"></div>
+<div class="text-[10px] font-bold text-slate-400 mb-1">14:00 - 15:00</div>
+<h4 class="font-bold text-on-surface mb-2">Budget Review Q2</h4>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="room">room</span>
+<span class="text-xs text-slate-500 font-medium">Conference Room B</span>
+</div>
+</div>
+</div>
+<div class="p-6 bg-surface-container-low border-t border-surface-container space-y-3">
+<button class="w-full flex items-center justify-between px-4 py-2 bg-white rounded-lg border border-surface-container shadow-sm hover:bg-blue-50 transition-colors">
+<span class="text-xs font-medium text-slate-600">Reschedule All</span>
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="w-full flex items-center justify-between px-4 py-2 bg-white rounded-lg border border-surface-container shadow-sm hover:bg-blue-50 transition-colors">
+<span class="text-xs font-medium text-slate-600">Export Agenda</span>
+<span class="material-symbols-outlined text-[16px] text-slate-400" data-icon="download">download</span>
+</button>
+</div>
+</aside>
+</div>
+<!-- Bottom: Upcoming Meetings Horizontal Scroll -->
+<footer class="p-6 pt-0 ml-0 bg-transparent h-fit">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Upcoming Meetings</h3>
+<div class="flex gap-2">
+<button class="p-1.5 rounded-full border border-surface-container text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="p-1.5 rounded-full border border-surface-container text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+<div class="flex gap-4 overflow-x-auto hide-scrollbar pb-4">
+<!-- Card 1 -->
+<div class="min-w-[280px] bg-white p-4 rounded-xl border-l-4 border-secondary shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-[10px] font-bold text-slate-400 uppercase">Tomorrow, 09:30</span>
+<div class="flex -space-x-2">
+<img alt="Team member" class="w-6 h-6 rounded-full border border-white" data-alt="Portrait of a diverse business professional avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYhFwHNJmUjVERqyQUNW08Av98af6tTVRetVohJJSx4ZkPBh6hLae38gPjoJhTNVBQ7c74YBBo8OfJ6eE5QwR8Aifcfl44yKJfw0uv80cRmg2Qo1_ecUqMVQCzHmSQLP5z48A2IIgDR8YfzPj5t321ghbiYDHRJeqHfTiBVwRgSlJ9Nb7mcVtQk6o2M-fTJo-pz5tPkKaaX08HCIWPKbxbHweBhEy6oVIjJkSJRmtPbxHZPvLQBMCdWlR8mZPpgwwod00c1DFRjy4"/>
+<img alt="Team member" class="w-6 h-6 rounded-full border border-white" data-alt="Portrait of a young business man, neutral lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCp2Mzr_U7GnUNqteWt5X9Gp3jUNZBdrJakpL21opd6K4KPfGLcKpeF9ltEmGhDhixLbKZY9NQDuAGT6IPncrnD0_APbBptOPMcpwd2_v2QW02kA6WDgJOi-byIVVcTF-MCb4jExthxQE3UDsfsgltAL1pCNkKhsv_Zwpk8GhMSPTslMQ_Yt3O6ML-HODupRt7W6b3sDDYVhCQtnz3V4KGowzyeCk4DPk-L-jf8tKujhvVmpwb2evFGd7lQ-jRwaQJ2ss1pgfK_jTs"/>
+<div class="w-6 h-6 rounded-full bg-slate-100 border border-white flex items-center justify-center text-[8px] font-bold text-slate-400">+4</div>
+</div>
+</div>
+<h4 class="text-sm font-bold text-primary mb-3">Portfolio Performance Sync</h4>
+</div>
+<button class="w-full flex items-center justify-center gap-2 py-2 bg-surface-container-low text-primary text-xs font-bold rounded-lg hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="calendar_today">calendar_today</span>
+                        View Details
+                    </button>
+</div>
+<!-- Card 2 -->
+<div class="min-w-[280px] bg-white p-4 rounded-xl border-l-4 border-orange-400 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-[10px] font-bold text-slate-400 uppercase">Friday, 11:00</span>
+<span class="px-2 py-0.5 bg-orange-50 text-orange-600 text-[10px] font-bold rounded uppercase">High Priority</span>
+</div>
+<h4 class="text-sm font-bold text-primary mb-3">Global Markets Strategy</h4>
+</div>
+<button class="w-full flex items-center justify-center gap-2 py-2 bg-surface-container-low text-primary text-xs font-bold rounded-lg hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="videocam">videocam</span>
+                        Pre-Join (Meet)
+                    </button>
+</div>
+<!-- Card 3 -->
+<div class="min-w-[280px] bg-white p-4 rounded-xl border-l-4 border-green-400 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-[10px] font-bold text-slate-400 uppercase">22 April, 15:00</span>
+<span class="material-symbols-outlined text-green-500 text-[18px]" data-icon="verified">verified</span>
+</div>
+<h4 class="text-sm font-bold text-primary mb-3">Founders Weekly Sync</h4>
+</div>
+<button class="w-full flex items-center justify-center gap-2 py-2 bg-surface-container-low text-primary text-xs font-bold rounded-lg hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="assignment_turned_in">assignment_turned_in</span>
+                        Review Agenda
+                    </button>
+</div>
+<!-- Card 4 -->
+<div class="min-w-[280px] bg-white p-4 rounded-xl border-l-4 border-slate-200 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-[10px] font-bold text-slate-400 uppercase">24 April, 10:00</span>
+</div>
+<h4 class="text-sm font-bold text-primary mb-3">Recruitment Kickoff</h4>
+</div>
+<button class="w-full flex items-center justify-center gap-2 py-2 bg-surface-container-low text-primary text-xs font-bold rounded-lg hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="groups">groups</span>
+                        Participants
+                    </button>
+</div>
+</div>
+</footer>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)]">
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="query_stats">query_stats</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1">
+<span class="material-symbols-outlined" data-icon="assignment" style="font-variation-settings: 'FILL' 1;">assignment</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Management</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Calendar</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</div>
+</nav>
+</main>
+</body></html>

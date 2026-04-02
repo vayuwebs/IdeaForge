@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Command Centre - IdeaForge</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "background": "#f7f9fb",
+              "primary-container": "#1e3a5f",
+              "tertiary-fixed": "#c8e6ff",
+              "on-primary-fixed-variant": "#2d486d",
+              "inverse-on-surface": "#eff1f3",
+              "surface-container-high": "#e6e8ea",
+              "on-secondary": "#ffffff",
+              "on-primary": "#ffffff",
+              "surface-tint": "#455f87",
+              "surface-container": "#eceef0",
+              "on-secondary-container": "#004a7d",
+              "surface-dim": "#d8dadc",
+              "primary": "#022448",
+              "outline-variant": "#c4c6cf",
+              "on-primary-fixed": "#001c3b",
+              "on-surface-variant": "#43474e",
+              "inverse-primary": "#adc8f5",
+              "on-background": "#191c1e",
+              "on-tertiary-fixed": "#001e2f",
+              "on-secondary-fixed": "#001d36",
+              "secondary-container": "#7cbaff",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "on-tertiary": "#ffffff",
+              "surface-variant": "#e0e3e5",
+              "tertiary": "#00273b",
+              "secondary-fixed": "#d1e4ff",
+              "secondary-fixed-dim": "#9ecaff",
+              "surface-container-highest": "#e0e3e5",
+              "secondary": "#0b61a1",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#00497c",
+              "tertiary-fixed-dim": "#a7cbe8",
+              "on-error": "#ffffff",
+              "primary-fixed": "#d5e3ff",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f2f4f6",
+              "on-tertiary-fixed-variant": "#264a62",
+              "on-primary-container": "#8aa4cf",
+              "surface": "#f7f9fb",
+              "tertiary-container": "#163d54",
+              "primary-fixed-dim": "#adc8f5",
+              "on-surface": "#191c1e",
+              "outline": "#74777f",
+              "error-container": "#ffdad6",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-container": "#84a8c3"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .glass-effect {
+        backdrop-filter: blur(24px);
+        background-color: rgba(255, 255, 255, 0.8);
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased flex">
+<!-- SideNavBar (Shared Component) -->
+<aside class="fixed left-0 top-0 h-screen w-[240px] bg-[#1E3A5F] flex flex-col py-6 px-4 z-50">
+<div class="mb-8 px-2">
+<h1 class="text-xl font-bold text-white tracking-tight">IdeaForge</h1>
+<p class="text-[10px] text-blue-400 font-medium uppercase tracking-widest mt-1">The Financial Atelier</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_balance">account_balance</span>
+<span>Portfolio Valuator</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="lightbulb">lightbulb</span>
+<span>Idea Evaluator</span>
+</a>
+<!-- ACTIVE: Project Management (Mapping to Management intent) -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/10 text-white border-l-4 border-[#0B61A1] font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="tactic">tactic</span>
+<span>Project Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="groups">groups</span>
+<span>Team Leaderboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="assessment">assessment</span>
+<span>Reports</span>
+</a>
+</nav>
+<div class="mt-auto space-y-1">
+<button class="w-full mb-6 bg-gradient-to-br from-[#022448] to-[#0B61A1] text-white py-2.5 rounded-lg text-sm font-medium transition-all active:scale-95 shadow-lg shadow-blue-900/20">
+                New Valuation
+            </button>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors font-medium text-sm tracking-[-0.02em]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+<span>My Account</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<main class="ml-[240px] flex-1 min-h-screen flex flex-col">
+<!-- TopNavBar (Shared Component) -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full px-8 py-4 bg-[#F7F9FB] border-b border-transparent">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" data-icon="search">search</span>
+<input class="w-full bg-surface-container-lowest border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-1 focus:ring-secondary/20 placeholder:text-slate-400" placeholder="Search operations, data, or files..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<nav class="flex items-center gap-6 text-sm font-medium tracking-tight">
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Dashboard</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">Analytics</a>
+<a class="text-slate-500 hover:text-[#1E3A5F] transition-all" href="#">History</a>
+</nav>
+<div class="flex items-center gap-4 border-l border-slate-200 pl-6">
+<span class="material-symbols-outlined text-slate-500 cursor-pointer hover:text-primary transition-colors" data-icon="notifications">notifications</span>
+<div class="flex items-center gap-2 cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-primary font-bold text-xs">JD</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Command Centre View -->
+<div class="p-8 flex-1 flex flex-col gap-6">
+<!-- Header Section -->
+<section class="mb-2">
+<h2 class="text-3xl font-medium tracking-[-0.02em] text-primary mb-1">AI Command Centre</h2>
+<p class="text-on-surface-variant font-medium">Speak naturally. Your AI acts on your behalf.</p>
+</section>
+<!-- Grid Layout -->
+<div class="grid grid-cols-10 gap-6 flex-1 items-stretch">
+<!-- Left Section: Chat Interface (60%) -->
+<div class="col-span-6 flex flex-col bg-surface-container-low rounded-xl overflow-hidden border-transparent relative h-[calc(100vh-250px)]">
+<!-- Chat Body -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth">
+<!-- User Bubble -->
+<div class="flex justify-end">
+<div class="max-w-[80%] bg-primary-container text-white px-5 py-3.5 rounded-2xl rounded-tr-none shadow-sm">
+<p class="text-sm font-medium leading-relaxed">Tell Rahul to prepare the Q3 sales presentation for the board meeting next Tuesday.</p>
+<span class="text-[10px] text-on-primary-container block mt-2 opacity-70">10:42 AM</span>
+</div>
+</div>
+<!-- AI Response Card -->
+<div class="flex justify-start">
+<div class="max-w-[90%] w-full bg-surface-container-lowest border border-secondary/20 rounded-2xl rounded-tl-none p-5 shadow-sm">
+<div class="flex items-center gap-2 mb-4">
+<div class="w-6 h-6 bg-secondary/10 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px] text-secondary" data-icon="smart_toy" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+</div>
+<span class="text-xs font-bold text-primary tracking-tight">IdeaForge AI</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-4 mb-4 border-l-4 border-secondary">
+<p class="text-[10px] uppercase tracking-widest text-secondary font-bold mb-2">Draft Email to Rahul</p>
+<p class="text-sm font-medium text-primary mb-1">Subject: Q3 Sales Presentation - Board Meeting Preparation</p>
+<p class="text-sm text-on-surface-variant leading-relaxed">Hi Rahul, please begin preparing the Q3 sales deck for next Tuesday's board review. Let's ensure the portfolio growth metrics are front and center.</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="bg-secondary text-white px-4 py-2 rounded-lg text-xs font-medium hover:opacity-90 transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" data-icon="send">send</span>
+                                        Send Now
+                                    </button>
+<button class="bg-surface-container-high text-on-surface px-4 py-2 rounded-lg text-xs font-medium hover:bg-surface-dim transition-all">
+                                        Edit
+                                    </button>
+<button class="text-error px-4 py-2 rounded-lg text-xs font-medium hover:bg-error/5 transition-all">
+                                        Cancel
+                                    </button>
+</div>
+</div>
+</div>
+<!-- AI Followup Chip -->
+<div class="flex justify-start pl-8">
+<button class="group flex items-center gap-3 bg-secondary-container/30 border border-secondary/20 text-on-secondary-container px-4 py-2 rounded-full text-xs font-medium transition-all hover:bg-secondary-container/50">
+<span class="material-symbols-outlined text-[16px]" data-icon="calendar_add_on">calendar_add_on</span>
+                                Yes, add to calendar
+                                <span class="material-symbols-outlined text-[16px] opacity-0 group-hover:opacity-100 transition-opacity" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Input Bar -->
+<div class="p-4 bg-surface-container-low">
+<div class="bg-surface-container-lowest rounded-xl p-2 flex items-center gap-2 shadow-sm focus-within:ring-1 focus-within:ring-secondary/20 transition-all">
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors">
+<span class="material-symbols-outlined" data-icon="attach_file">attach_file</span>
+</button>
+<input class="flex-1 bg-transparent border-none focus:ring-0 text-sm font-medium text-primary py-2 px-1" placeholder="Type a command or ask a question..." type="text"/>
+<div class="flex items-center gap-1">
+<button class="p-2 text-on-surface-variant hover:text-secondary hover:bg-secondary/10 rounded-lg transition-colors">
+<span class="material-symbols-outlined" data-icon="mic" style="font-variation-settings: 'FILL' 0;">mic</span>
+</button>
+<button class="p-2 bg-secondary text-white rounded-lg transition-all hover:opacity-90 active:scale-95">
+<span class="material-symbols-outlined" data-icon="arrow_upward">arrow_upward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Section: Context Panel (40%) -->
+<div class="col-span-4 flex flex-col gap-6">
+<!-- Contextual Knowledge -->
+<div class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_20px_40px_rgba(2,36,72,0.04)] border-transparent">
+<h3 class="text-sm font-bold text-primary tracking-tight mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="info">info</span>
+                            AI KNOWS ABOUT:
+                        </h3>
+<ul class="space-y-4">
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="business">business</span>
+</div>
+<div>
+<p class="text-sm font-medium text-primary">Business details</p>
+<p class="text-[10px] text-on-surface-variant font-medium">Finances, Strategy, Assets</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="badge">badge</span>
+</div>
+<div>
+<p class="text-sm font-medium text-primary">Staff synced</p>
+<p class="text-[10px] text-on-surface-variant font-medium">12 active profiles</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="mail">mail</span>
+</div>
+<div>
+<p class="text-sm font-medium text-primary">Gmail connected</p>
+<p class="text-[10px] text-on-surface-variant font-medium">Inbox monitoring active</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="calendar_month">calendar_month</span>
+</div>
+<div>
+<p class="text-sm font-medium text-primary">Calendar synced</p>
+<p class="text-[10px] text-on-surface-variant font-medium">Auto-scheduling enabled</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="edit_note">edit_note</span>
+</div>
+<div>
+<p class="text-sm font-medium text-primary">Writing style</p>
+<p class="text-[10px] text-on-surface-variant font-medium">Professional &amp; Concise</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary-container text-[16px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</li>
+</ul>
+</div>
+<!-- Recent AI Actions -->
+<div class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_20px_40px_rgba(2,36,72,0.04)] border-transparent flex-1">
+<h3 class="text-sm font-bold text-primary tracking-tight mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="history">history</span>
+                            RECENT AI ACTIONS
+                        </h3>
+<div class="space-y-6 relative before:absolute before:left-4 before:top-2 before:bottom-2 before:w-[1px] before:bg-slate-100">
+<div class="relative pl-10">
+<div class="absolute left-2.5 top-1 w-3 h-3 rounded-full bg-secondary ring-4 ring-white"></div>
+<p class="text-sm font-medium text-primary">Sent email to Rahul</p>
+<p class="text-[10px] text-on-surface-variant font-medium mt-1 uppercase">2 minutes ago</p>
+</div>
+<div class="relative pl-10">
+<div class="absolute left-2.5 top-1 w-3 h-3 rounded-full bg-slate-300 ring-4 ring-white"></div>
+<p class="text-sm font-medium text-primary">Added board meeting to calendar</p>
+<p class="text-[10px] text-on-surface-variant font-medium mt-1 uppercase">1 hour ago</p>
+</div>
+<div class="relative pl-10">
+<div class="absolute left-2.5 top-1 w-3 h-3 rounded-full bg-slate-300 ring-4 ring-white"></div>
+<p class="text-sm font-medium text-primary">Summarised 14 unread emails</p>
+<p class="text-[10px] text-on-surface-variant font-medium mt-1 uppercase">3 hours ago</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 border-t border-slate-100">
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="query_stats">query_stats</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Evaluate</span>
+</div>
+<div class="flex flex-col items-center justify-center text-[#0B61A1] bg-blue-50 rounded-xl px-3 py-1">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Management</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Calendar</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-400">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-[10px] font-medium uppercase tracking-widest mt-1">Profile</span>
+</div>
+</nav>
+</body></html>
