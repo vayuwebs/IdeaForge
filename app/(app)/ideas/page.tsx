@@ -36,9 +36,9 @@ export default async function IdeasPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {ideas.map((idea) => {
-            // Provide a fallback if eval_score is not purely numeric or zero
-            const scoreClass = idea.eval_score >= 80 ? 'text-success bg-green-50' : 
-                               idea.eval_score >= 60 ? 'text-yellow-600 bg-yellow-50' : 
+            const score = idea.overall_score || 0;
+            const scoreClass = score >= 80 ? 'text-success bg-green-50' : 
+                               score >= 60 ? 'text-yellow-600 bg-yellow-50' : 
                                'text-red-500 bg-red-50';
 
             return (
@@ -50,7 +50,7 @@ export default async function IdeasPage() {
                     </div>
                     <div className={`px-3 py-1 rounded-full text-sm font-extrabold flex items-center gap-1.5 ${scoreClass}`}>
                       <Activity className="w-4 h-4" />
-                      {idea.eval_score}/100
+                      {score}/100
                     </div>
                   </div>
                   
@@ -59,13 +59,13 @@ export default async function IdeasPage() {
                   </h3>
                   
                   <p className="text-sm text-slate-500 font-medium mb-4 line-clamp-3">
-                    {idea.eval_summary || idea.description}
+                    {idea.result_json?.summary || "No summary available."}
                   </p>
                   
                   <div className="mt-auto pt-4 border-t border-slate-50 flex items-center justify-between">
                     <div className="flex gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-                      {idea.market_tags && idea.market_tags[0] ? (
-                        <span className="bg-slate-100 px-2 py-1 rounded-md">{idea.market_tags[0]}</span>
+                      {idea.result_json?.market_size ? (
+                        <span className="bg-slate-100 px-2 py-1 rounded-md">Market: {idea.result_json.market_size}/100</span>
                       ) : null}
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-accent transition-colors" />

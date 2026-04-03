@@ -143,7 +143,7 @@ export default function EvaluatePage() {
               </div>
               <h3 className="text-2xl font-bold text-navy mb-2">Ready to Forge?</h3>
               <p className="text-slate-500 max-w-md mx-auto">
-                We'll now query market data via Tavily and use Gemini 1.5 Pro to synthesize an 8-dimension evaluation of your idea.
+                We'll now query market data via Tavily and use Gemini 2.5 Pro to synthesize an 8-dimension evaluation of your idea.
               </p>
             </div>
           )}

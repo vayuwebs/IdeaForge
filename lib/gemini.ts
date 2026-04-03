@@ -39,7 +39,7 @@ export async function evaluateIdeaWithGemini(
     };
   }
 
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro-latest" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
   
   const prompt = `
     You are an expert venture capitalist. Evaluate the following business idea:

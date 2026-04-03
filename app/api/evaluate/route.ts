@@ -34,19 +34,9 @@ export async function POST(request: Request) {
       .insert({
         user_id: user.id,
         title: name,
-        description,
-        market_tags: [targetMarket],
-        eval_score: evaluation.score,
-        eval_summary: evaluation.summary,
-        dimensions: {
-          problem_solving: evaluation.problem_solving,
-          market_size: evaluation.market_size,
-          revenue_potential: evaluation.revenue_potential,
-          scalability: evaluation.scalability
-        },
-        swot: evaluation.swot,
-        red_flags: evaluation.red_flags,
-        status: 'evaluated'
+        input_text: JSON.stringify({ description, targetMarket, capital, timeline }),
+        overall_score: evaluation.score,
+        result_json: evaluation
       })
       .select()
       .single();

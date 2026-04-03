@@ -34,28 +34,37 @@ export async function parseCommandIntent(command: string) {
       };
     }
     
-    // Default fallback to TASK
+    // Default fallback to QUERY
     return { 
-      intent: 'TASK', 
+      intent: 'QUERY', 
       data: { 
-        title: command, 
-        priority: 'High', 
-        assignee: 'Arjun (Self)' 
+        response: `I've analyzed your request: "${command}". However, without live integration to your database, I cannot retrieve the specific metrics.` 
       }, 
       originalCommand: command 
     };
   }
 
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro-latest" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
   
   const prompt = `
-    You are an AI assistant parsing an executive's commands.
+    You are an AI assistant for an executive named Arjun. Parse the following command and return structured JSON.
     Command: "${command}"
     
-    Determine the intent: EMAIL, MEETING, or TASK.
-    Extract relevant entities depending on the intent.
-    Return JSON format: 
-    { "intent": "EMAIL|MEETING|TASK", "data": { ...entities }, "originalCommand": "${command}" }
+    Determine the intent and return one of these EXACT JSON structures:
+
+    For EMAIL (drafting/sending emails):
+    { "intent": "EMAIL", "data": { "to": "recipient name", "subject": "email subject", "draft": "full email body text" }, "originalCommand": "${command}" }
+
+    For MEETING (scheduling events):
+    { "intent": "MEETING", "data": { "title": "meeting title", "time": "when", "duration": "how long" }, "originalCommand": "${command}" }
+
+    For TASK (creating tasks/reminders):
+    { "intent": "TASK", "data": { "title": "task description", "priority": "High/Medium/Low", "assignee": "person name" }, "originalCommand": "${command}" }
+
+    For QUERY (questions about data, analytics, finances, or general questions):
+    { "intent": "QUERY", "data": { "response": "your detailed professional answer here" }, "originalCommand": "${command}" }
+
+    Return ONLY valid JSON. No markdown, no explanation, just the JSON object.
   `;
 
   const result = await model.generateContent(prompt);

@@ -53,10 +53,10 @@ export default function ManagementPage() {
             <span className="text-xs font-bold text-accent uppercase tracking-widest">Email Draft Action</span>
           </div>
           <div className="p-4 text-sm bg-white">
-            <p className="mb-1"><span className="font-bold text-navy">To:</span> {parsed.data.to}</p>
-            <p className="mb-4"><span className="font-bold text-navy">Subject:</span> {parsed.data.subject}</p>
+            <p className="mb-1"><span className="font-bold text-navy">To:</span> {parsed.data.to || 'Unknown'}</p>
+            <p className="mb-4"><span className="font-bold text-navy">Subject:</span> {parsed.data.subject || '(No Subject)'}</p>
             <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-wrap font-medium text-slate-700">
-              {parsed.data.draft}
+              {parsed.data.draft || '...'}
             </div>
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
@@ -95,15 +95,29 @@ export default function ManagementPage() {
             <span className="text-xs font-bold text-orange-600 uppercase tracking-widest">Task Assignment</span>
           </div>
           <div className="p-4 text-sm bg-white">
-            <p className="font-bold text-navy mb-2 leading-relaxed">{parsed.data.title}</p>
+            <p className="font-bold text-navy mb-2 leading-relaxed">{parsed.data.title || 'Untitled Task'}</p>
             <div className="flex gap-2">
-              <span className="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md">Priority: {parsed.data.priority}</span>
-              <span className="px-2 py-1 bg-blue-50 text-accent text-[10px] font-bold rounded-md">{parsed.data.assignee}</span>
+              <span className="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md">Priority: {parsed.data.priority || 'Normal'}</span>
+              <span className="px-2 py-1 bg-blue-50 text-accent text-[10px] font-bold rounded-md">{parsed.data.assignee || 'Unassigned'}</span>
             </div>
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button className="text-xs font-bold text-slate-500 hover:text-navy">Modify</button>
             <button className="text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90">Create Task</button>
+          </div>
+        </div>
+      );
+    }
+
+    if (parsed.intent === 'QUERY') {
+      return (
+        <div className="mt-4 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm w-full max-w-lg">
+          <div className="bg-slate-50 px-4 py-2 border-b border-slate-100 flex items-center gap-2">
+            <Bot className="w-4 h-4 text-slate-500" />
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Data Response</span>
+          </div>
+          <div className="p-4 text-sm bg-white font-medium text-slate-700 leading-relaxed whitespace-pre-wrap">
+            {parsed.data?.response || parsed.data?.text || parsed.data?.answer || parsed.data?.message || "I could not retrieve the required information based on your question."}
           </div>
         </div>
       );
@@ -219,7 +233,7 @@ export default function ManagementPage() {
             </button>
           </form>
           <div className="text-center mt-3">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Powered by Gemini 1.5</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Powered by Gemini 2.5</p>
           </div>
         </div>
       </div>
