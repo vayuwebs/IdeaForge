@@ -63,3 +63,24 @@ export async function findTaskForUser(
 
   return data[0];
 }
+
+export async function searchTaskCandidates(
+  supabase: SupabaseClient,
+  user: User,
+  query: string,
+  limit = 5
+) {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('user_id', user.id)
+    .ilike('title', `%${trimmed}%`)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`Failed to search task: ${error.message}`);
+  return data || [];
+}

@@ -89,6 +89,48 @@ function heuristicCommandIntent(command: string) {
   };
 }
 
+function shouldUseHeuristicFirst(command: string) {
+  const lowerCmd = command.toLowerCase();
+
+  const obviousEmail =
+    (lowerCmd.includes('email') || lowerCmd.includes('mail') || lowerCmd.includes('message')) &&
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(command);
+
+  const obviousMeeting =
+    lowerCmd.includes('meet') ||
+    lowerCmd.includes('schedule') ||
+    lowerCmd.includes('calendar');
+
+  const obviousTask =
+    lowerCmd.includes('task') ||
+    lowerCmd.includes('todo') ||
+    lowerCmd.includes('to do') ||
+    lowerCmd.includes('remind') ||
+    lowerCmd.includes('mark') ||
+    lowerCmd.includes('move') ||
+    lowerCmd.includes('delete') ||
+    lowerCmd.includes('remove');
+
+  const groundedQuery =
+    lowerCmd.includes('pending') ||
+    lowerCmd.includes('overdue') ||
+    lowerCmd.includes('balance') ||
+    lowerCmd.includes('expense') ||
+    lowerCmd.includes('income') ||
+    lowerCmd.includes('revenue') ||
+    lowerCmd.includes('meeting') ||
+    lowerCmd.includes('event') ||
+    lowerCmd.includes('calendar') ||
+    lowerCmd.includes('note') ||
+    lowerCmd.includes('document') ||
+    lowerCmd.includes('idea') ||
+    lowerCmd.includes('score') ||
+    lowerCmd.includes('staff') ||
+    lowerCmd.includes('team');
+
+  return obviousEmail || obviousMeeting || obviousTask || groundedQuery;
+}
+
 function parseModelJson(text: string) {
   const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
 
@@ -111,7 +153,11 @@ export async function parseCommandIntent(command: string) {
     return heuristicCommandIntent(command);
   }
 
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+  if (shouldUseHeuristicFirst(command)) {
+    return heuristicCommandIntent(command);
+  }
+
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
   
   const prompt = `
     You are an AI assistant for an executive named Arjun. Parse the following command and return structured JSON.

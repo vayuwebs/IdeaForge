@@ -13,6 +13,16 @@ export default function ManagementPage() {
   });
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const updateParsedHistory = (messageIndex: number, updater: (parsed: any) => any) => {
+    setHistory((prev) =>
+      prev.map((msg, idx) =>
+        idx === messageIndex && msg.type === 'ai'
+          ? { ...msg, parsed: updater(msg.parsed) }
+          : msg
+      )
+    );
+  };
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -49,7 +59,7 @@ export default function ManagementPage() {
     setIsLoading(false);
   };
 
-  const renderActionPreview = (parsed: any) => {
+  const renderActionPreview = (parsed: any, messageIndex: number) => {
     const renderActionBanner = () => {
       if (actionState.status === 'idle') return null;
 
@@ -128,6 +138,7 @@ export default function ManagementPage() {
           : parsed.data.operation === 'update'
             ? 'Update Task'
             : 'Create Task';
+      const similarTasks = Array.isArray(parsed.data.similarTasks) ? parsed.data.similarTasks : [];
 
       return (
         <div className="mt-4 bg-white border border-orange-200 rounded-xl overflow-hidden shadow-sm w-full max-w-sm">
@@ -142,6 +153,39 @@ export default function ManagementPage() {
               <span className="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md">Priority: {parsed.data.priority || 'Normal'}</span>
               <span className="px-2 py-1 bg-blue-50 text-accent text-[10px] font-bold rounded-md">{parsed.data.status || parsed.data.assignee || 'Unassigned'}</span>
             </div>
+            {similarTasks.length > 0 && parsed.data.operation !== 'create' && (
+              <div className="mt-4 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Select Matching Task</p>
+                <div className="space-y-2">
+                  {similarTasks.map((task: any) => {
+                    const isSelected = parsed.data.selectedTaskId === task.id;
+                    return (
+                      <button
+                        key={task.id}
+                        onClick={() =>
+                          updateParsedHistory(messageIndex, (currentParsed) => ({
+                            ...currentParsed,
+                            data: {
+                              ...currentParsed.data,
+                              selectedTaskId: task.id,
+                              selectedTaskTitle: task.title,
+                            },
+                          }))
+                        }
+                        className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
+                          isSelected ? 'border-accent bg-blue-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-navy">{task.title}</div>
+                        <div className="text-[10px] font-medium text-slate-500">
+                          {task.status || 'todo'}{task.due_date ? ` • due ${String(task.due_date).slice(0, 10)}` : ''}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button className="text-xs font-bold text-slate-500 hover:text-navy">Modify</button>
@@ -237,12 +281,17 @@ export default function ManagementPage() {
     setActionState({ status: 'working', message: verb });
     try {
       const body = {
+        id: parsed.data.selectedTaskId || null,
         title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
         priority: parsed.data.priority || 'medium',
         dueDate: parsed.data.dueDate || null,
         description: parsed.originalCommand || '',
         status: parsed.data.status || 'todo',
       };
+
+      if (operation !== 'create' && !body.id && Array.isArray(parsed.data.similarTasks) && parsed.data.similarTasks.length > 0) {
+        throw new Error('Select the matching task from the suggested list first.');
+      }
 
       const res = await fetch('/api/tasks', {
         method: operation === 'delete' ? 'DELETE' : operation === 'update' ? 'PATCH' : 'POST',
@@ -332,7 +381,7 @@ export default function ManagementPage() {
                       <div className="bg-white text-slate-800 px-5 py-3 rounded-2xl rounded-tl-sm shadow-sm inline-block border border-slate-100">
                         <p className="text-sm font-medium">I have analyzed your request. Here is the generated action:</p>
                       </div>
-                      {renderActionPreview(msg.parsed)}
+                      {renderActionPreview(msg.parsed, idx)}
                     </div>
                   )}
                 </div>

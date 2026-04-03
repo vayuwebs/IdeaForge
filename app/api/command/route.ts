@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { parseCommandIntent } from '@/lib/owner-voice';
 import { createClient } from '@/lib/supabase/server';
-import { ensureProfile } from '@/lib/profiles';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { resolveCommandQuery } from '@/lib/command-query';
+import { searchTaskCandidates } from '@/lib/tasks';
 
 export async function POST(request: Request) {
   try {
@@ -16,18 +16,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    try {
-      await ensureProfile(supabase, user);
-    } catch (profileError) {
-      console.error('Command profile bootstrap failed with user client, retrying with admin:', profileError);
-      try {
-        const admin = createAdminClient();
-        await ensureProfile(admin as any, user);
-      } catch (adminProfileError) {
-        console.error('Command profile bootstrap failed with admin client too:', adminProfileError);
-      }
-    }
-
     const { command } = await request.json();
     
     if (!command) {
@@ -35,45 +23,58 @@ export async function POST(request: Request) {
     }
 
     const parsed = await parseCommandIntent(command);
-    const resolvedParsed =
-      parsed.intent === 'QUERY'
-        ? {
-            ...parsed,
-            data: await resolveCommandQuery(supabase, user, command),
-          }
-        : parsed;
+    let resolvedParsed = parsed;
 
-    let actionLogError = null;
+    if (parsed.intent === 'QUERY') {
+      resolvedParsed = {
+        ...parsed,
+        data: await resolveCommandQuery(supabase, user, command),
+      };
+    }
 
-    try {
-      const actionLogResult = await supabase.from('ai_actions').insert({
-        user_id: user.id,
-        command_text: command,
-        action_type: resolvedParsed.intent,
-        action_detail: resolvedParsed,
-        status: 'parsed',
-      });
-      actionLogError = actionLogResult.error;
-    } catch (insertError) {
-      console.error('Command action log insert threw with user client, retrying with admin:', insertError);
+    if (parsed.intent === 'TASK' && ['update', 'delete'].includes(parsed.data?.operation || '')) {
+      try {
+        const similarTasks = await searchTaskCandidates(
+          supabase,
+          user,
+          parsed.data?.title || '',
+          5
+        );
+        resolvedParsed = {
+          ...parsed,
+          data: {
+            ...parsed.data,
+            similarTasks: similarTasks.map((task) => ({
+              id: task.id,
+              title: task.title,
+              status: task.status,
+              due_date: task.due_date,
+            })),
+          },
+        };
+      } catch (taskSearchError) {
+        console.error('Command task search failed:', taskSearchError);
+      }
+    }
+
+    void (async () => {
       try {
         const admin = createAdminClient();
-        const adminLogResult = await admin.from('ai_actions').insert({
+        const { error } = await admin.from('ai_actions').insert({
           user_id: user.id,
           command_text: command,
           action_type: resolvedParsed.intent,
           action_detail: resolvedParsed,
           status: 'parsed',
         });
-        actionLogError = adminLogResult.error;
-      } catch (adminInsertError) {
-        console.error('Command action log insert failed with admin client too:', adminInsertError);
-      }
-    }
 
-    if (actionLogError) {
-      console.error('Command action log failed:', actionLogError);
-    }
+        if (error) {
+          console.error('Command action log failed:', error);
+        }
+      } catch (logError) {
+        console.error('Command action log insert failed:', logError);
+      }
+    })();
 
     return NextResponse.json({ success: true, parsed: resolvedParsed });
 
