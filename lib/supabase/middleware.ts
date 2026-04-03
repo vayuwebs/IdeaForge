@@ -77,13 +77,14 @@ export async function updateSession(request: NextRequest) {
   if (!user && (isProtectedRoute || isAdminRoute)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.searchParams.set('next', pathname)
     return NextResponse.redirect(url)
   }
 
-  // If user is authenticated and on login page, redirect to dashboard
+  // If user is authenticated and on login page, redirect to management
   if (user && pathname === '/login') {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = '/management'
     return NextResponse.redirect(url)
   }
 
@@ -97,7 +98,7 @@ export async function updateSession(request: NextRequest) {
 
     if (!profile || profile.role !== 'admin') {
       const url = request.nextUrl.clone()
-      url.pathname = '/dashboard'
+      url.pathname = '/management'
       return NextResponse.redirect(url)
     }
   }
