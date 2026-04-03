@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getTokens, getUserProfile } from '@/lib/gmail';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -11,6 +11,13 @@ export async function GET(request: Request) {
   }
 
   try {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized user session.' }, { status: 401 });
+    }
+
     const { tokens } = await getTokens(code);
     const profile = await getUserProfile(tokens);
 
@@ -24,9 +31,7 @@ export async function GET(request: Request) {
           access_token: tokens.access_token,
           refresh_token: tokens.refresh_token || '',
           provider_account_id: profile.id,
-          // user_id would typically come from an auth session, 
-          // mock hardcoded for now:
-          user_id: '123' 
+          user_id: user.id 
         });
         
       if (error) {

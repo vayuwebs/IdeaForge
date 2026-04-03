@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { evaluateIdeaWithGemini } from '@/lib/gemini';
 import { searchTavily } from '@/lib/tavily';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase/server';
 
 export async function POST(request: Request) {
   try {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const { name, description, targetMarket, capital, timeline } = body;
 
@@ -21,10 +28,11 @@ export async function POST(request: Request) {
       name, description, targetMarket, capital, timeline, competitors
     );
 
-    // 3. Save to Supabase
+    // 3. Save to Supabase tied to active user session constraint
     const { data: dbData, error } = await supabase
       .from('ideas')
       .insert({
+        user_id: user.id,
         title: name,
         description,
         market_tags: [targetMarket],
@@ -45,7 +53,7 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("Supabase Error:", error);
-      // We still return success even if DB fails for testing without credentials
+      throw new Error("Failed to save evaluation to database. " + error.message);
     }
 
     return NextResponse.json({ 
