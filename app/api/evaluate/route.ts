@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { evaluateIdeaWithGemini } from '@/lib/gemini';
 import { searchTavily } from '@/lib/tavily';
 import { createClient } from '@/lib/supabase/server';
+import { ensureProfile } from '@/lib/profiles';
 
 export async function POST(request: Request) {
   try {
@@ -11,6 +12,8 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
+
+    await ensureProfile(supabase, user);
 
     const body = await request.json();
     const { name, description, targetMarket, capital, timeline } = body;

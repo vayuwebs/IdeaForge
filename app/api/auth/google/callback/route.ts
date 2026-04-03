@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getTokens, getUserProfile } from '@/lib/gmail';
 import { createClient } from '@/lib/supabase/server';
+import { ensureProfile } from '@/lib/profiles';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -18,24 +19,61 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized user session.' }, { status: 401 });
     }
 
+    await ensureProfile(supabase, user);
+
     const { tokens } = await getTokens(code);
     const profile = await getUserProfile(tokens);
 
     // Save tokens and account info to Supabase email_accounts table
     if (profile.email) {
-      const { error } = await supabase
+      const existingAccountQuery = await supabase
         .from('email_accounts')
-        .insert({
-          email: profile.email,
-          provider: 'google',
-          access_token: tokens.access_token,
-          refresh_token: tokens.refresh_token || '',
-          provider_account_id: profile.id,
-          user_id: user.id 
-        });
-        
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('email_address', profile.email)
+        .maybeSingle();
+
+      if (existingAccountQuery.error) {
+        console.error('DB Error loading existing email account:', existingAccountQuery.error);
+      }
+
+      const payload = {
+        email_address: profile.email,
+        display_name:
+          profile.name ||
+          profile.given_name ||
+          profile.email.split('@')[0],
+        provider: 'google',
+        access_token: tokens.access_token || '',
+        refresh_token: tokens.refresh_token || '',
+        user_id: user.id,
+        is_primary: true,
+      };
+
+      const query = existingAccountQuery.data?.id
+        ? supabase.from('email_accounts').update(payload).eq('id', existingAccountQuery.data.id)
+        : supabase.from('email_accounts').insert(payload);
+
+      const { error } = await query;
+
+      if (existingAccountQuery.data?.id) {
+        await supabase
+          .from('email_accounts')
+          .update({ is_primary: false })
+          .eq('user_id', user.id)
+          .neq('id', existingAccountQuery.data.id);
+      } else {
+        await supabase
+          .from('email_accounts')
+          .update({ is_primary: false })
+          .eq('user_id', user.id)
+          .eq('provider', 'google')
+          .neq('email_address', profile.email);
+      }
+
       if (error) {
         console.error("DB Error saving email account:", error);
+        return NextResponse.redirect(new URL('/management/email?error=sync_failed', request.url));
       }
     }
 

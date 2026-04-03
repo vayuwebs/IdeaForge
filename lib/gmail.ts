@@ -56,7 +56,7 @@ export async function getUserProfile(tokens: any) {
 }
 
 export async function listEmails(tokens: any, maxResults = 10) {
-  if (tokens.access_token === 'mock_access_token') {
+  if (!tokens || tokens.access_token === 'mock_access_token') {
     return [
       { id: '1', snippet: "Please review the attached spreadsheet for next quarter's digital spend...", subject: 'Q3 Marketing Budget Approval', from: 'Sarah Lee', date: '10:45 AM', threadId: 'thread1' },
       { id: '2', snippet: "Hi Arjun, touching base on the final redlines for the term sheet...", subject: 'Follow up on Series A terms', from: 'Investors Group', date: 'Yesterday', threadId: 'thread2' },
@@ -76,15 +76,55 @@ export async function listEmails(tokens: any, maxResults = 10) {
       const headers = detail.data.payload?.headers;
       const subject = headers?.find(h => h.name === 'Subject')?.value;
       const from = headers?.find(h => h.name === 'From')?.value;
+      const internalDate = detail.data.internalDate ? Number(detail.data.internalDate) : null;
       messages.push({
         id: msg.id,
         threadId: msg.threadId,
         snippet: detail.data.snippet,
         subject,
         from,
-        date: detail.data.internalDate
+        date: internalDate ? new Date(internalDate).toLocaleString() : undefined
       });
     }
   }
   return messages;
+}
+
+export async function sendEmail(tokens: any, to: string, subject: string, body: string) {
+  if (!tokens || tokens.access_token === 'mock_access_token') {
+    return {
+      id: 'mock-sent-' + Math.floor(Math.random() * 1000),
+      labelIds: ['SENT'],
+      mock: true,
+      to,
+      subject,
+    };
+  }
+
+  oauth2Client.setCredentials(tokens);
+  const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+
+  const raw = [
+    `To: ${to}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'MIME-Version: 1.0',
+    `Subject: ${subject}`,
+    '',
+    body,
+  ].join('\n');
+
+  const encodedMessage = Buffer.from(raw)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+
+  const response = await gmail.users.messages.send({
+    userId: 'me',
+    requestBody: {
+      raw: encodedMessage,
+    },
+  });
+
+  return response.data;
 }

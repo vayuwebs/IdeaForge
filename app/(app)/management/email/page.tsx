@@ -1,32 +1,86 @@
 "use client";
 
-import { useState, Suspense } from 'react';
-import { Mail, Plus, Search, Inbox, SearchIcon, Sparkles, Send, Loader2, UserCircle } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { Plus, Search, Inbox, Sparkles, Send, Loader2, UserCircle } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+
+type EmailMessage = {
+  id: string;
+  snippet?: string;
+  subject?: string;
+  from?: string;
+  date?: string;
+};
+
+type ConnectedAccount = {
+  id: string;
+  email: string;
+  displayName?: string | null;
+  isPrimary?: boolean | null;
+};
 
 function EmailContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  // Using query param to mock successful connection state for UI demonstration
-  const isSynced = searchParams?.get('synced') === 'true';
-  
-  const [isDrafting, setIsDrafting] = useState(false);
-  const [draftText, setDraftText] = useState("");
-  const [activeEmail, setActiveEmail] = useState<string | null>(null);
 
-  const mockEmails = [
-    { id: '1', snippet: "Please review the attached spreadsheet for next quarter's digital spend...", subject: 'Q3 Marketing Budget Approval', from: 'Sarah Lee', time: '10:45 AM' },
-    { id: '2', snippet: "Hi Arjun, touching base on the final redlines for the term sheet...", subject: 'Follow up on Series A terms', from: 'Investors Group', time: 'Yesterday' },
-  ];
+  const [loadingInbox, setLoadingInbox] = useState(true);
+  const [isDrafting, setIsDrafting] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [emails, setEmails] = useState<EmailMessage[]>([]);
+  const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
+  const [activeEmail, setActiveEmail] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const syncedFromQuery = searchParams?.get('synced') === 'true';
+  const activeEmailData = emails.find((email) => email.id === activeEmail) || null;
+  const isSynced = accounts.length > 0 || syncedFromQuery;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInbox() {
+      setLoadingInbox(true);
+      setErrorMessage(null);
+      try {
+        const res = await fetch('/api/email/messages', { cache: 'no-store' });
+        const data = await res.json();
+
+        if (!cancelled) {
+          if (data.success) {
+            setEmails(data.emails || []);
+            setAccounts(data.accounts || []);
+          } else {
+            setErrorMessage(data.error || 'Failed to load email inbox.');
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setErrorMessage('Failed to load email inbox.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingInbox(false);
+        }
+      }
+    }
+
+    loadInbox();
+    return () => {
+      cancelled = true;
+    };
+  }, [syncedFromQuery]);
 
   const handleConnect = () => {
-    window.location.href = '/api/auth/google';
+    window.location.href = '/login';
   };
 
-  const handleAiDraft = async (email: any) => {
+  const handleAiDraft = async (email: EmailMessage) => {
     setActiveEmail(email.id);
     setIsDrafting(true);
     setDraftText("");
+    setStatusMessage(null);
+    setErrorMessage(null);
     try {
       const res = await fetch('/api/email/draft-ai', {
         method: 'POST',
@@ -42,6 +96,34 @@ function EmailContent() {
       setDraftText("Error generating draft.");
     }
     setIsDrafting(false);
+  };
+
+  const handleSendReply = async () => {
+    if (!activeEmailData || !draftText.trim()) return;
+
+    setIsSending(true);
+    setStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: activeEmailData.from || 'recipient@example.com',
+          subject: activeEmailData.subject || 'IdeaForge reply',
+          body: draftText,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to send email.');
+      }
+      setStatusMessage(data.mock ? 'Mock reply sent successfully.' : 'Reply sent successfully.');
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to send email.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -61,14 +143,18 @@ function EmailContent() {
 
         <div className="text-xs font-bold text-slate-400 mb-3 uppercase tracking-widest px-2">Connected Accounts</div>
         <div className="space-y-2 flex-1">
-          {isSynced ? (
-            <div className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-navy bg-slate-50 flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-success"></div>
-              arjun.demo@ideaforge.ai
-            </div>
+          {accounts.length > 0 ? (
+            accounts.map((account) => (
+              <div key={account.id} className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-navy bg-slate-50 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-success"></div>
+                {account.email}
+              </div>
+            ))
           ) : (
             <div className="px-3 py-3 border border-dashed border-slate-300 rounded-lg text-center">
-              <p className="text-xs text-slate-500 mb-2">No accounts connected</p>
+              <p className="text-xs text-slate-500 mb-2">
+                {loadingInbox ? 'Checking connection...' : 'No accounts connected'}
+              </p>
             </div>
           )}
           
@@ -76,7 +162,7 @@ function EmailContent() {
             onClick={handleConnect}
             className="w-full text-xs font-bold text-accent px-3 py-2 border border-accent/20 bg-accent/5 hover:bg-accent/10 rounded-lg flex items-center justify-center gap-1 transition-colors mt-2"
           >
-            <Plus className="w-3 h-3" /> Connect Google Account
+            <Plus className="w-3 h-3" /> Refresh Google Login
           </button>
         </div>
       </div>
@@ -93,7 +179,20 @@ function EmailContent() {
         <div className="flex-1 overflow-y-auto p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="space-y-4">
             <div className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">Recent Emails</div>
-            {mockEmails.map((email) => (
+            {loadingInbox && (
+              <div className="bg-white rounded-xl border border-slate-100 p-8 flex items-center justify-center gap-3 text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                Loading inbox...
+              </div>
+            )}
+
+            {!loadingInbox && errorMessage && (
+              <div className="bg-red-50 border border-red-100 text-red-700 rounded-xl p-4 text-sm font-medium">
+                {errorMessage}
+              </div>
+            )}
+
+            {!loadingInbox && !errorMessage && emails.map((email) => (
               <div key={email.id} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:border-accent/40 transition-colors cursor-pointer group">
                 <div className="p-5 flex gap-4 items-start relative">
                   <div className="w-10 h-10 rounded-full bg-blue-100 text-accent flex items-center justify-center font-bold text-sm shrink-0">
@@ -101,11 +200,11 @@ function EmailContent() {
                   </div>
                   <div className="flex-1">
                     <div className="flex justify-between items-baseline mb-1">
-                      <span className="font-bold text-navy">{email.from}</span>
-                      <span className="text-xs font-bold text-slate-400">{email.time}</span>
+                      <span className="font-bold text-navy">{email.from || 'Unknown sender'}</span>
+                      <span className="text-xs font-bold text-slate-400">{email.date || ''}</span>
                     </div>
-                    <div className="text-sm font-bold text-slate-800 mb-1.5">{email.subject}</div>
-                    <div className="text-xs text-slate-500 leading-relaxed max-w-[90%]">{email.snippet}</div>
+                    <div className="text-sm font-bold text-slate-800 mb-1.5">{email.subject || '(No subject)'}</div>
+                    <div className="text-xs text-slate-500 leading-relaxed max-w-[90%]">{email.snippet || 'No preview available.'}</div>
                   </div>
                 </div>
                 <div className="bg-slate-50 px-5 py-3 border-t border-slate-100 flex justify-end">
@@ -120,6 +219,12 @@ function EmailContent() {
                 </div>
               </div>
             ))}
+
+            {!loadingInbox && !errorMessage && emails.length === 0 && (
+              <div className="bg-white rounded-xl border border-slate-100 p-8 text-center text-slate-500 font-medium">
+                {isSynced ? 'No recent emails found.' : 'Connect Google to load your inbox.'}
+              </div>
+            )}
           </div>
 
           <div>
@@ -137,15 +242,38 @@ function EmailContent() {
                     </div>
                   ) : (
                     <div>
+                      {statusMessage && (
+                        <div className="mb-4 rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+                          {statusMessage}
+                        </div>
+                      )}
+                      {errorMessage && (
+                        <div className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                          {errorMessage}
+                        </div>
+                      )}
                       <textarea 
                         className="w-full min-h-[150px] p-4 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
                         value={draftText}
                         onChange={(e) => setDraftText(e.target.value)}
                       />
                       <div className="mt-4 flex justify-end gap-3">
-                        <button className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-navy transition-colors">Discard</button>
-                        <button className="px-6 py-2 bg-accent text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-sm hover:opacity-90 active:scale-95 transition-all">
-                          <Send className="w-3 h-3" /> Send Reply
+                        <button
+                          onClick={() => {
+                            setDraftText('');
+                            setStatusMessage(null);
+                            setErrorMessage(null);
+                          }}
+                          className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-navy transition-colors"
+                        >
+                          Discard
+                        </button>
+                        <button
+                          onClick={handleSendReply}
+                          disabled={isSending || !draftText.trim()}
+                          className="px-6 py-2 bg-accent text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-sm hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+                        >
+                          {isSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Send Reply
                         </button>
                       </div>
                     </div>

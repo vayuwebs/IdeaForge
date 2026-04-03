@@ -7,6 +7,10 @@ export default function ManagementPage() {
   const [command, setCommand] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [history, setHistory] = useState<any[]>([]);
+  const [actionState, setActionState] = useState<{ status: 'idle' | 'working' | 'done' | 'error'; message: string }>({
+    status: 'idle',
+    message: '',
+  });
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -21,6 +25,7 @@ export default function ManagementPage() {
 
     const userCmd = command;
     setCommand('');
+    setActionState({ status: 'idle', message: '' });
     setHistory(prev => [...prev, { type: 'user', text: userCmd }]);
     setIsLoading(true);
 
@@ -45,6 +50,23 @@ export default function ManagementPage() {
   };
 
   const renderActionPreview = (parsed: any) => {
+    const renderActionBanner = () => {
+      if (actionState.status === 'idle') return null;
+
+      const styles =
+        actionState.status === 'error'
+          ? 'border-red-100 bg-red-50 text-red-700'
+          : actionState.status === 'done'
+            ? 'border-green-100 bg-green-50 text-green-700'
+            : 'border-blue-100 bg-blue-50 text-accent';
+
+      return (
+        <div className={`mb-3 rounded-lg border px-3 py-2 text-xs font-bold ${styles}`}>
+          {actionState.message}
+        </div>
+      );
+    };
+
     if (parsed.intent === 'EMAIL') {
       return (
         <div className="mt-4 bg-white border border-accent/20 rounded-xl overflow-hidden shadow-sm w-full max-w-lg">
@@ -53,6 +75,7 @@ export default function ManagementPage() {
             <span className="text-xs font-bold text-accent uppercase tracking-widest">Email Draft Action</span>
           </div>
           <div className="p-4 text-sm bg-white">
+            {renderActionBanner()}
             <p className="mb-1"><span className="font-bold text-navy">To:</span> {parsed.data.to || 'Unknown'}</p>
             <p className="mb-4"><span className="font-bold text-navy">Subject:</span> {parsed.data.subject || '(No Subject)'}</p>
             <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-wrap font-medium text-slate-700">
@@ -61,7 +84,12 @@ export default function ManagementPage() {
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button className="text-xs font-bold text-slate-500 hover:text-navy">Discard</button>
-            <button className="text-xs font-bold bg-accent text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90">Send Now</button>
+            <button
+              onClick={() => executeEmail(parsed)}
+              className="text-xs font-bold bg-accent text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+            >
+              Send Now
+            </button>
           </div>
         </div>
       );
@@ -75,13 +103,19 @@ export default function ManagementPage() {
             <span className="text-xs font-bold text-success uppercase tracking-widest">Calendar Action</span>
           </div>
           <div className="p-4 text-sm bg-white">
+            {renderActionBanner()}
             <p className="font-bold text-navy text-base mb-1">{parsed.data.title}</p>
             <p className="text-slate-600 mb-2">{parsed.data.time}</p>
             <span className="px-2 py-1 bg-slate-100 text-[10px] font-bold rounded-md">{parsed.data.duration}</span>
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button className="text-xs font-bold text-slate-500 hover:text-navy">Edit</button>
-            <button className="text-xs font-bold bg-success text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90">Confirm Event</button>
+            <button
+              onClick={() => executeMeeting(parsed)}
+              className="text-xs font-bold bg-success text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+            >
+              Confirm Event
+            </button>
           </div>
         </div>
       );
@@ -95,6 +129,7 @@ export default function ManagementPage() {
             <span className="text-xs font-bold text-orange-600 uppercase tracking-widest">Task Assignment</span>
           </div>
           <div className="p-4 text-sm bg-white">
+            {renderActionBanner()}
             <p className="font-bold text-navy mb-2 leading-relaxed">{parsed.data.title || 'Untitled Task'}</p>
             <div className="flex gap-2">
               <span className="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md">Priority: {parsed.data.priority || 'Normal'}</span>
@@ -103,7 +138,12 @@ export default function ManagementPage() {
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button className="text-xs font-bold text-slate-500 hover:text-navy">Modify</button>
-            <button className="text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90">Create Task</button>
+            <button
+              onClick={() => executeTask(parsed)}
+              className="text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+            >
+              Create Task
+            </button>
           </div>
         </div>
       );
@@ -121,6 +161,84 @@ export default function ManagementPage() {
           </div>
         </div>
       );
+    }
+  };
+
+  const executeEmail = async (parsed: any) => {
+    if (!parsed.data.to || !String(parsed.data.to).includes('@')) {
+      setActionState({
+        status: 'error',
+        message: 'The command needs a real recipient email address before it can be sent.',
+      });
+      return;
+    }
+
+    setActionState({ status: 'working', message: 'Sending email...' });
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: parsed.data.to,
+          subject: parsed.data.subject || 'IdeaForge message',
+          body: parsed.data.draft || '',
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to send email.');
+      setActionState({
+        status: 'done',
+        message: data.mock ? 'Mock email sent. Connect Google for live delivery.' : 'Email sent successfully.',
+      });
+    } catch (error: any) {
+      setActionState({ status: 'error', message: error.message || 'Failed to send email.' });
+    }
+  };
+
+  const executeMeeting = async (parsed: any) => {
+    setActionState({ status: 'working', message: 'Creating calendar event...' });
+    try {
+      const startsAt = parsed.data.startsAt || new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const endsAt =
+        parsed.data.endsAt || new Date(new Date(startsAt).getTime() + 60 * 60 * 1000).toISOString();
+
+      const res = await fetch('/api/calendar/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          summary: parsed.data.title || 'New Meeting',
+          description: parsed.originalCommand || '',
+          start: startsAt,
+          end: endsAt,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to create event.');
+      setActionState({ status: 'done', message: 'Calendar event created successfully.' });
+    } catch (error: any) {
+      setActionState({ status: 'error', message: error.message || 'Failed to create event.' });
+    }
+  };
+
+  const executeTask = async (parsed: any) => {
+    setActionState({ status: 'working', message: 'Creating task...' });
+    try {
+      const res = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
+          priority: parsed.data.priority || 'medium',
+          dueDate: parsed.data.dueDate || null,
+          description: parsed.originalCommand || '',
+          status: 'todo',
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to create task.');
+      setActionState({ status: 'done', message: 'Task created successfully.' });
+    } catch (error: any) {
+      setActionState({ status: 'error', message: error.message || 'Failed to create task.' });
     }
   };
 

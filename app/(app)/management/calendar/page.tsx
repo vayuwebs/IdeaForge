@@ -1,41 +1,103 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Users, Loader2, Video } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ChevronLeft, ChevronRight, Plus, Loader2, Video } from 'lucide-react';
+
+type CalendarEvent = {
+  id: string;
+  summary?: string;
+  hangoutLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
 
 export default function CalendarPage() {
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const [newEvent, setNewEvent] = useState({
     summary: '',
     description: '',
     start: '',
-    end: ''
+    end: '',
   });
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     try {
-      const res = await fetch('/api/calendar/events');
+      const timeMin = currentMonth.toISOString();
+      const timeMax = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1).toISOString();
+      const res = await fetch(`/api/calendar/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`);
       const data = await res.json();
       if (data.events) {
         setEvents(data.events);
+      } else if (!data.success) {
+        setErrorMessage(data.error || 'Failed to load calendar events.');
       }
     } catch (e) {
       console.error(e);
+      setErrorMessage('Failed to load calendar events.');
     }
     setLoading(false);
-  };
+  }, [currentMonth]);
 
   useEffect(() => {
     fetchEvents();
-  }, []);
+  }, [fetchEvents]);
+
+  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const monthLabel = currentMonth.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+
+  const getEventDate = (event: CalendarEvent) => {
+    const value = event.start?.dateTime || event.start?.date;
+    return value ? new Date(value) : null;
+  };
+
+  const getDefaultStartValue = () => {
+    const base = new Date();
+    base.setMinutes(0, 0, 0);
+    base.setHours(base.getHours() + 1);
+    return new Date(base.getTime() - base.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  };
+
+  const getDefaultEndValue = (startValue: string) => {
+    const startDate = new Date(startValue);
+    const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+    return new Date(endDate.getTime() - endDate.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  };
+
+  const openCreateModal = () => {
+    const defaultStart = getDefaultStartValue();
+    setNewEvent({
+      summary: '',
+      description: '',
+      start: defaultStart,
+      end: getDefaultEndValue(defaultStart),
+    });
+    setErrorMessage(null);
+    setShowModal(true);
+  };
 
   const handleCreate = async () => {
+    if (new Date(newEvent.end).getTime() <= new Date(newEvent.start).getTime()) {
+      setErrorMessage('End time must be after start time.');
+      return;
+    }
+
     setCreating(true);
+    setErrorMessage(null);
     try {
       const res = await fetch('/api/calendar/events', {
         method: 'POST',
@@ -43,22 +105,23 @@ export default function CalendarPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...newEvent,
-          // Quick mock dates for demonstration
-          start: new Date().toISOString(),
-          end: new Date(Date.now() + 3600000).toISOString()
+          summary: newEvent.summary,
+          description: newEvent.description,
+          start: newEvent.start,
+          end: newEvent.end,
         })
       });
       const data = await res.json();
       if (data.success) {
-        // Optimistic UI update
-        const createdEvent = { ...data.event, mockDay: 2 }; 
-        setEvents([createdEvent, ...events]);
+        setEvents((prev) => [data.event, ...prev]);
         setShowModal(false);
         setNewEvent({ summary: '', description: '', start: '', end: '' });
+      } else {
+        setErrorMessage(data.error || 'Failed to create event.');
       }
     } catch (e) {
       console.error(e);
+      setErrorMessage('Failed to create event.');
     }
     setCreating(false);
   };
@@ -71,7 +134,7 @@ export default function CalendarPage() {
           <p className="text-sm text-slate-500 mt-1 font-medium">Manage your schedule and video conferences</p>
         </div>
         <button 
-          onClick={() => setShowModal(true)}
+          onClick={openCreateModal}
           className="bg-accent text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm shadow-accent/20 hover:opacity-90 active:scale-95 transition-all"
         >
           <Plus className="w-4 h-4" /> New Meeting
@@ -79,22 +142,45 @@ export default function CalendarPage() {
       </header>
 
       <div className="flex items-center gap-4 mb-6 relative z-0">
-        <h2 className="text-xl font-bold text-navy">October 2026</h2>
+        <h2 className="text-xl font-bold text-navy">{monthLabel}</h2>
         <div className="flex gap-1">
-          <button className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-          <button className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"><ChevronRight className="w-4 h-4" /></button>
+          <button
+            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+            className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+            className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
         {loading && <Loader2 className="w-4 h-4 animate-spin text-accent ml-2" />}
       </div>
+
+      {errorMessage && (
+        <div className="mb-6 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {errorMessage}
+        </div>
+      )}
 
       <div className="grid grid-cols-7 gap-4">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
           <div key={day} className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest">{day}</div>
         ))}
-        {/* Placeholder cells for Calendar Grid */}
-        {[...Array(31)].map((_, i) => {
+        {[...Array(daysInMonth)].map((_, i) => {
           const dayNum = i + 1;
-          const dayEvents = events.filter(e => e.mockDay === dayNum);
+          const dayEvents = events.filter((event) => {
+            const date = getEventDate(event);
+            return (
+              date &&
+              date.getFullYear() === currentMonth.getFullYear() &&
+              date.getMonth() === currentMonth.getMonth() &&
+              date.getDate() === dayNum
+            );
+          });
           
           return (
             <div key={i} className={`min-h-[120px] bg-white border border-slate-100 rounded-xl p-2 shadow-sm hover:border-slate-200 transition-colors relative z-0`}>
@@ -144,6 +230,24 @@ export default function CalendarPage() {
                   className="w-full p-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none h-20"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Start</label>
+                <input
+                  type="datetime-local"
+                  value={newEvent.start}
+                  onChange={(e) => setNewEvent({ ...newEvent, start: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">End</label>
+                <input
+                  type="datetime-local"
+                  value={newEvent.end}
+                  onChange={(e) => setNewEvent({ ...newEvent, end: e.target.value })}
+                  className="w-full p-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
               <button 
@@ -154,7 +258,7 @@ export default function CalendarPage() {
               </button>
               <button 
                 onClick={handleCreate}
-                disabled={creating || !newEvent.summary}
+                disabled={creating || !newEvent.summary || !newEvent.start || !newEvent.end}
                 className="px-6 py-2 bg-accent text-white rounded-lg text-sm font-bold flex items-center gap-2 shadow-sm hover:opacity-90 transition-all disabled:opacity-50"
               >
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}

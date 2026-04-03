@@ -3,45 +3,83 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 const apiKey = process.env.GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
+function heuristicCommandIntent(command: string) {
+  const lowerCmd = command.toLowerCase();
+
+  if (lowerCmd.includes('email') || lowerCmd.includes('mail') || lowerCmd.includes('message')) {
+    const emailMatch = command.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return {
+      intent: 'EMAIL',
+      data: {
+        to: emailMatch?.[0] || '',
+        subject: 'Follow-up from IdeaForge',
+        draft: `Hello,\n\n${command}\n\nBest,\nArjun`,
+      },
+      originalCommand: command,
+    };
+  }
+
+  if (lowerCmd.includes('meet') || lowerCmd.includes('schedule') || lowerCmd.includes('calendar')) {
+    const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    startsAt.setHours(14, 0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
+
+    return {
+      intent: 'MEETING',
+      data: {
+        title: 'New Meeting',
+        time: startsAt.toLocaleString(),
+        duration: '1 Hour',
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+      },
+      originalCommand: command,
+    };
+  }
+
+  if (lowerCmd.includes('task') || lowerCmd.includes('remind') || lowerCmd.includes('todo')) {
+    const dueDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    return {
+      intent: 'TASK',
+      data: {
+        title: command,
+        priority: 'Medium',
+        assignee: 'Owner',
+        dueDate: dueDate.toISOString(),
+      },
+      originalCommand: command,
+    };
+  }
+
+  return {
+    intent: 'QUERY',
+    data: {
+      response: `I've analyzed your request: "${command}". I can help turn this into an email, meeting, or task if you want a concrete action.`,
+    },
+    originalCommand: command,
+  };
+}
+
+function parseModelJson(text: string) {
+  const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error('Unable to extract JSON payload.');
+  }
+}
+
 export async function parseCommandIntent(command: string) {
   if (!genAI) {
     console.log('[MOCK COMMAND AI] Parsing:', command);
     await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    const lowerCmd = command.toLowerCase();
-    
-    if (lowerCmd.includes('email') || lowerCmd.includes('message')) {
-      return { 
-        intent: 'EMAIL', 
-        data: { 
-          to: 'Sarah Lee', 
-          subject: 'Budget Finalization', 
-          draft: 'Hi Sarah,\n\nI have reviewed the budget layout you submitted. It aligns with our goals for Q3. Please proceed.\n\nBest,\nArjun' 
-        }, 
-        originalCommand: command 
-      };
-    }
-    
-    if (lowerCmd.includes('meet') || lowerCmd.includes('schedule') || lowerCmd.includes('calendar')) {
-      return { 
-        intent: 'MEETING', 
-        data: { 
-          title: 'Quarterly Strategy Sync', 
-          time: 'Tomorrow at 2:00 PM',
-          duration: '1 Hour'
-        }, 
-        originalCommand: command 
-      };
-    }
-    
-    // Default fallback to QUERY
-    return { 
-      intent: 'QUERY', 
-      data: { 
-        response: `I've analyzed your request: "${command}". However, without live integration to your database, I cannot retrieve the specific metrics.` 
-      }, 
-      originalCommand: command 
-    };
+    return heuristicCommandIntent(command);
   }
 
   const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
@@ -56,10 +94,10 @@ export async function parseCommandIntent(command: string) {
     { "intent": "EMAIL", "data": { "to": "recipient name", "subject": "email subject", "draft": "full email body text" }, "originalCommand": "${command}" }
 
     For MEETING (scheduling events):
-    { "intent": "MEETING", "data": { "title": "meeting title", "time": "when", "duration": "how long" }, "originalCommand": "${command}" }
+    { "intent": "MEETING", "data": { "title": "meeting title", "time": "when", "duration": "how long", "startsAt": "ISO-8601 datetime", "endsAt": "ISO-8601 datetime" }, "originalCommand": "${command}" }
 
     For TASK (creating tasks/reminders):
-    { "intent": "TASK", "data": { "title": "task description", "priority": "High/Medium/Low", "assignee": "person name" }, "originalCommand": "${command}" }
+    { "intent": "TASK", "data": { "title": "task description", "priority": "High/Medium/Low", "assignee": "person name", "dueDate": "ISO-8601 datetime or null" }, "originalCommand": "${command}" }
 
     For QUERY (questions about data, analytics, finances, or general questions):
     { "intent": "QUERY", "data": { "response": "your detailed professional answer here" }, "originalCommand": "${command}" }
@@ -69,9 +107,13 @@ export async function parseCommandIntent(command: string) {
 
   const result = await model.generateContent(prompt);
   try {
-    const jsonStr = result.response.text().replace(/```json/g, '').replace(/```/g, '').trim();
-    return JSON.parse(jsonStr);
+    const parsed = parseModelJson(result.response.text());
+    if (!parsed?.intent || !parsed?.data) {
+      throw new Error('Parsed response missing required fields.');
+    }
+    return parsed;
   } catch (e) {
-    throw new Error('Failed to parse AI command.');
+    console.error('Command parsing fallback triggered:', e);
+    return heuristicCommandIntent(command);
   }
 }

@@ -41,7 +41,7 @@ export default function ResultsPage() {
     setExportingPDF(true);
     setToastMessage("");
     try {
-      await generatePDF({ id });
+      await generatePDF({ id, title: idea.title, score, summary, input, result });
       setToastMessage("Report PDF downloaded successfully.");
     } catch (e) {
       console.error(e);
@@ -54,8 +54,8 @@ export default function ResultsPage() {
     setExportingDeck(true);
     setToastMessage("");
     try {
-      await generatePitchDeck({ id });
-      setToastMessage("Pitch Deck (.pptx) downloaded successfully.");
+      await generatePitchDeck({ id, title: idea.title, score, summary, input, result });
+      setToastMessage("Pitch deck outline downloaded successfully.");
     } catch (e) {
       console.error(e);
     }
@@ -205,7 +205,7 @@ export default function ResultsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {dimensions.map((dim) => {
                 const dimScore = result[dim.key];
-                if (dimScore === undefined && dimScore === null) return null;
+                if (dimScore === undefined || dimScore === null) return null;
                 const scoreVal = typeof dimScore === 'number' ? dimScore : 0;
                 return (
                   <div key={dim.key} className="bg-slate-50 p-5 rounded-xl border border-transparent hover:border-slate-200 transition-all">

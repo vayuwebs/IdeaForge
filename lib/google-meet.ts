@@ -16,12 +16,14 @@ export async function createMeetEvent(tokens: any, summary: string, description:
 
   oauth2Client.setCredentials(tokens);
   const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   
   const eventData = {
     summary,
     description,
-    start: { dateTime: startTime },
-    end: { dateTime: endTime },
+    start: { dateTime: startTime, timeZone: timezone },
+    end: { dateTime: endTime, timeZone: timezone },
     conferenceData: {
       createRequest: {
         requestId: Math.random().toString(36).substring(7),

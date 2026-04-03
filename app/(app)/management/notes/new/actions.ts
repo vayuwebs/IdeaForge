@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { ensureProfile } from '@/lib/profiles'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -11,6 +12,8 @@ export async function addNote(formData: FormData) {
   if (!user) {
     redirect('/login?message=Must be logged in')
   }
+
+  await ensureProfile(supabase, user)
 
   const newNote = {
     user_id: user.id,

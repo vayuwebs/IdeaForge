@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { ensureProfile } from '@/lib/profiles'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -11,6 +12,8 @@ export async function addTransaction(formData: FormData) {
   if (!user) {
     redirect('/login?message=Must be logged in')
   }
+
+  await ensureProfile(supabase, user)
 
   // Multiply by -1 if type is 'expense' to adhere to our positive/negative data handling
   let rawAmount = parseFloat(formData.get('amount') as string)
