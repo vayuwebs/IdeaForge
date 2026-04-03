@@ -37,15 +37,44 @@ function heuristicCommandIntent(command: string) {
     };
   }
 
-  if (lowerCmd.includes('task') || lowerCmd.includes('remind') || lowerCmd.includes('todo')) {
+  const looksLikeTaskCommand =
+    lowerCmd.includes('task') ||
+    lowerCmd.includes('remind') ||
+    lowerCmd.includes('todo') ||
+    lowerCmd.includes('to do') ||
+    ((lowerCmd.includes('delete') || lowerCmd.includes('remove') || lowerCmd.includes('move') || lowerCmd.includes('mark') || lowerCmd.includes('update')) &&
+      (lowerCmd.includes('in progress') || lowerCmd.includes('review') || lowerCmd.includes('done') || lowerCmd.includes('complete') || lowerCmd.includes('to do') || lowerCmd.includes('todo')));
+
+  if (looksLikeTaskCommand) {
+    const operation = lowerCmd.includes('delete') || lowerCmd.includes('remove')
+      ? 'delete'
+      : lowerCmd.includes('move') || lowerCmd.includes('mark') || lowerCmd.includes('update')
+        ? 'update'
+        : 'create';
+
+    const statusMatch =
+      lowerCmd.includes('in progress') ? 'in_progress' :
+      lowerCmd.includes('review') ? 'review' :
+      lowerCmd.includes('done') || lowerCmd.includes('complete') ? 'done' :
+      lowerCmd.includes('to do') || lowerCmd.includes('todo') ? 'todo' :
+      null;
+
+    const cleanedTitle = command
+      .replace(/^(delete|remove|move|mark|update|create)\s+/i, '')
+      .replace(/\s+(to|into)\s+(to do|todo|in progress|review|done|completed?)$/i, '')
+      .replace(/^task\s+/i, '')
+      .trim();
+
     const dueDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     return {
       intent: 'TASK',
       data: {
-        title: command,
+        title: cleanedTitle || command,
         priority: 'Medium',
         assignee: 'Owner',
         dueDate: dueDate.toISOString(),
+        operation,
+        status: statusMatch,
       },
       originalCommand: command,
     };
@@ -96,8 +125,8 @@ export async function parseCommandIntent(command: string) {
     For MEETING (scheduling events):
     { "intent": "MEETING", "data": { "title": "meeting title", "time": "when", "duration": "how long", "startsAt": "ISO-8601 datetime", "endsAt": "ISO-8601 datetime" }, "originalCommand": "${command}" }
 
-    For TASK (creating tasks/reminders):
-    { "intent": "TASK", "data": { "title": "task description", "priority": "High/Medium/Low", "assignee": "person name", "dueDate": "ISO-8601 datetime or null" }, "originalCommand": "${command}" }
+    For TASK (creating, updating, or deleting tasks/reminders):
+    { "intent": "TASK", "data": { "title": "task description", "priority": "High/Medium/Low", "assignee": "person name", "dueDate": "ISO-8601 datetime or null", "operation": "create|update|delete", "status": "todo|in_progress|review|done|null" }, "originalCommand": "${command}" }
 
     For QUERY (questions about data, analytics, finances, or general questions):
     { "intent": "QUERY", "data": { "response": "your detailed professional answer here" }, "originalCommand": "${command}" }

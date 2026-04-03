@@ -122,6 +122,13 @@ export default function ManagementPage() {
     }
 
     if (parsed.intent === 'TASK') {
+      const actionLabel =
+        parsed.data.operation === 'delete'
+          ? 'Delete Task'
+          : parsed.data.operation === 'update'
+            ? 'Update Task'
+            : 'Create Task';
+
       return (
         <div className="mt-4 bg-white border border-orange-200 rounded-xl overflow-hidden shadow-sm w-full max-w-sm">
           <div className="bg-orange-50 px-4 py-2 border-b border-orange-100 flex items-center gap-2">
@@ -133,7 +140,7 @@ export default function ManagementPage() {
             <p className="font-bold text-navy mb-2 leading-relaxed">{parsed.data.title || 'Untitled Task'}</p>
             <div className="flex gap-2">
               <span className="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-md">Priority: {parsed.data.priority || 'Normal'}</span>
-              <span className="px-2 py-1 bg-blue-50 text-accent text-[10px] font-bold rounded-md">{parsed.data.assignee || 'Unassigned'}</span>
+              <span className="px-2 py-1 bg-blue-50 text-accent text-[10px] font-bold rounded-md">{parsed.data.status || parsed.data.assignee || 'Unassigned'}</span>
             </div>
           </div>
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
@@ -142,7 +149,7 @@ export default function ManagementPage() {
               onClick={() => executeTask(parsed)}
               className="text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
             >
-              Create Task
+              {actionLabel}
             </button>
           </div>
         </div>
@@ -221,24 +228,49 @@ export default function ManagementPage() {
   };
 
   const executeTask = async (parsed: any) => {
-    setActionState({ status: 'working', message: 'Creating task...' });
+    const operation = parsed.data.operation || 'create';
+    const verb =
+      operation === 'delete' ? 'Deleting task...' :
+      operation === 'update' ? 'Updating task...' :
+      'Creating task...';
+
+    setActionState({ status: 'working', message: verb });
     try {
+      const body = {
+        title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
+        priority: parsed.data.priority || 'medium',
+        dueDate: parsed.data.dueDate || null,
+        description: parsed.originalCommand || '',
+        status: parsed.data.status || 'todo',
+      };
+
       const res = await fetch('/api/tasks', {
-        method: 'POST',
+        method: operation === 'delete' ? 'DELETE' : operation === 'update' ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
-          priority: parsed.data.priority || 'medium',
-          dueDate: parsed.data.dueDate || null,
-          description: parsed.originalCommand || '',
-          status: 'todo',
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Failed to create task.');
-      setActionState({ status: 'done', message: 'Task created successfully.' });
+      setActionState({
+        status: 'done',
+        message:
+          operation === 'delete'
+            ? 'Task deleted successfully.'
+            : operation === 'update'
+              ? 'Task updated successfully.'
+              : 'Task created successfully.',
+      });
     } catch (error: any) {
-      setActionState({ status: 'error', message: error.message || 'Failed to create task.' });
+      setActionState({
+        status: 'error',
+        message:
+          error.message ||
+          (operation === 'delete'
+            ? 'Failed to delete task.'
+            : operation === 'update'
+              ? 'Failed to update task.'
+              : 'Failed to create task.'),
+      });
     }
   };
 
