@@ -15,11 +15,11 @@ export async function login(formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword(data)
 
   if (error) {
-    redirect('/login?message=' + error.message)
+    redirect('/login?message=' + encodeURIComponent(error.message))
   }
 
   revalidatePath('/', 'layout')
-  redirect('/management')
+  redirect('/dashboard')
 }
 
 export async function signup(formData: FormData) {
@@ -33,11 +33,9 @@ export async function signup(formData: FormData) {
   const { error } = await supabase.auth.signUp(data)
 
   if (error) {
-    redirect('/login?message=' + error.message)
+    redirect('/login?message=' + encodeURIComponent(error.message))
   }
 
-  // Ensure they have a profile created immediately by inserting if possible (though trigger is better)
-  // Since we also want them logged in, redirect home
   revalidatePath('/', 'layout')
-  redirect('/management?message=Check email to continue sign in process')
+  redirect('/login?message=Check your email to confirm your account')
 }

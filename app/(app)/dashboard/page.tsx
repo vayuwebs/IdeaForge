@@ -2,13 +2,27 @@
 
 import { useState, useEffect } from 'react';
 import { 
-  Bell, Search, UserCircle, Lightbulb, TrendingUp, AlertCircle, Calendar, CheckCircle2,
+  Bell, Search, Lightbulb, TrendingUp, AlertCircle, Calendar, CheckCircle2,
   Rocket, Box, ShieldAlert, Clock, ArrowRight, Sparkles
 } from 'lucide-react';
-import Image from 'next/image';
+import ProfileDropdown from '@/components/layout/ProfileDropdown';
+import { createClient } from '@/lib/supabase/client';
 
 export default function DashboardPage() {
   const [briefing, setBriefing] = useState<React.ReactNode | null>(null);
+  const [userName, setUserName] = useState<string>('');
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) {
+        supabase.from('profiles').select('full_name').eq('id', user.id).single().then(({ data }) => {
+          const name = data?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'there';
+          setUserName(name.split(' ')[0]);
+        });
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -44,16 +58,14 @@ export default function DashboardPage() {
               <Bell className="w-5 h-5" />
               <span className="absolute top-2 right-2 w-2 h-2 bg-danger rounded-full"></span>
             </button>
-            <div className="flex items-center gap-2 group cursor-pointer">
-              <UserCircle className="w-8 h-8 text-slate-400" />
-            </div>
+            <ProfileDropdown />
           </div>
         </div>
       </header>
 
       <div className="px-8 py-8 max-w-7xl mx-auto">
         <section className="mb-8">
-          <h2 className="text-3xl font-extrabold text-navy tracking-tight">Good morning, Arjun 👋</h2>
+          <h2 className="text-3xl font-extrabold text-navy tracking-tight">Good morning{userName ? `, ${userName}` : ''} 👋</h2>
           <p className="text-slate-500 font-medium mt-1">Here's your business overview for today.</p>
         </section>
 
