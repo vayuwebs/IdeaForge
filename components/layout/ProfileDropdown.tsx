@@ -1,9 +1,10 @@
 "use client";
 
+import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Settings, Shield, ChevronDown } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
 interface Profile {
@@ -102,10 +103,12 @@ export default function ProfileDropdown() {
         id="profile-dropdown-trigger"
       >
         {profile.avatar_url ? (
-          <img
+          <Image
             src={profile.avatar_url}
             alt={profile.full_name || 'Profile'}
-            className="w-8 h-8 rounded-full object-cover ring-2 ring-slate-200 group-hover:ring-accent/30 transition-all"
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-full object-cover ring-2 ring-slate-200 transition-all group-hover:ring-accent/30"
           />
         ) : (
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-navy flex items-center justify-center text-white text-xs font-bold ring-2 ring-slate-200 group-hover:ring-accent/30 transition-all">
@@ -126,7 +129,13 @@ export default function ProfileDropdown() {
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
             <div className="flex items-center gap-3">
               {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
+                <Image
+                  src={profile.avatar_url}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
               ) : (
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-navy flex items-center justify-center text-white text-sm font-bold">
                   {initials}

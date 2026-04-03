@@ -1,37 +1,36 @@
 "use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, Lightbulb, Settings, Calendar, User } from 'lucide-react';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { primaryNavigation } from "@/components/layout/navigation";
+import { cn } from "@/lib/utils";
 
 export default function MobileNav() {
   const pathname = usePathname();
 
-  const links = [
-    { href: '/dashboard', label: 'Home', icon: Home },
-    { href: '/evaluate', label: 'Evaluate', icon: Lightbulb },
-    { href: '/management', label: 'Manage', icon: Settings },
-    { href: '/management/calendar', label: 'Events', icon: Calendar },
-    { href: '/management/staff', label: 'Staff', icon: User },
-  ];
-
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)] border-t border-slate-100">
-      {links.map((link) => {
-        const isActive = pathname === link.href;
+    <nav className="fixed bottom-4 left-4 right-4 z-50 md:hidden">
+      <div className="shell-panel flex items-center justify-between rounded-[28px] px-3 py-3 shadow-[0_20px_60px_rgba(15,23,42,0.16)]">
+        {primaryNavigation.map((link) => {
+        const isActive = pathname === link.href || (link.href !== "/dashboard" && pathname?.startsWith(`${link.href}/`));
         return (
           <Link
             key={link.href}
             href={link.href}
-            className={`flex flex-col items-center justify-center ${
-              isActive ? 'text-accent bg-blue-50 rounded-xl px-3 py-1' : 'text-slate-400'
-            }`}
+            className={cn(
+              "flex min-w-0 flex-1 flex-col items-center justify-center rounded-2xl px-2 py-2 text-center transition-all",
+              isActive ? "bg-slate-950 text-white shadow-lg shadow-slate-950/10" : "text-slate-500"
+            )}
           >
-            <link.icon size={20} />
-            <span className="text-[10px] font-medium uppercase tracking-widest mt-1">{link.label}</span>
+            <link.icon size={18} />
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em]">
+              {link.label.replace(" Idea", "")}
+            </span>
           </Link>
         );
       })}
+      </div>
     </nav>
   );
 }
