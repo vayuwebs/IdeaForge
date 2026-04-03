@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { ensureProfile } from '@/lib/profiles'
+import { createAdminClient } from '@/lib/supabase-admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -13,7 +13,15 @@ export async function addStaff(formData: FormData) {
     redirect('/login?message=Must be logged in')
   }
 
-  await ensureProfile(supabase, user)
+  const admin = createAdminClient()
+  await admin.from('profiles').upsert({
+    id: user.id,
+    full_name:
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email?.split('@')[0] ||
+      'IdeaForge User',
+  }, { onConflict: 'id' })
 
   const newStaff = {
     user_id: user.id,

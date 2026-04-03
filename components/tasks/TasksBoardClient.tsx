@@ -3,7 +3,7 @@
 import { CheckCircle2, Circle, Clock, Plus, MoreHorizontal, ChevronLeft, ChevronRight, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type TaskRecord = {
   id: string;
@@ -37,12 +37,21 @@ function formatDueDate(value: string | null | undefined) {
 
 export default function TasksBoardClient({ tasks }: { tasks: TaskRecord[] }) {
   const router = useRouter();
+  const [localTasks, setLocalTasks] = useState(tasks);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLocalTasks(tasks);
+  }, [tasks]);
 
   const moveTask = async (taskId: string, status: string) => {
     setBusyTaskId(taskId);
     setErrorMessage(null);
+    const previousTasks = localTasks;
+    setLocalTasks((current) =>
+      current.map((task) => (task.id === taskId ? { ...task, status } : task))
+    );
     try {
       const res = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
@@ -53,6 +62,7 @@ export default function TasksBoardClient({ tasks }: { tasks: TaskRecord[] }) {
       if (!data.success) throw new Error(data.error || 'Failed to update task.');
       router.refresh();
     } catch (error: any) {
+      setLocalTasks(previousTasks);
       setErrorMessage(error.message || 'Failed to update task.');
     } finally {
       setBusyTaskId(null);
@@ -62,6 +72,8 @@ export default function TasksBoardClient({ tasks }: { tasks: TaskRecord[] }) {
   const deleteTask = async (taskId: string) => {
     setBusyTaskId(taskId);
     setErrorMessage(null);
+    const previousTasks = localTasks;
+    setLocalTasks((current) => current.filter((task) => task.id !== taskId));
     try {
       const res = await fetch(`/api/tasks/${taskId}`, {
         method: 'DELETE',
@@ -70,6 +82,7 @@ export default function TasksBoardClient({ tasks }: { tasks: TaskRecord[] }) {
       if (!data.success) throw new Error(data.error || 'Failed to delete task.');
       router.refresh();
     } catch (error: any) {
+      setLocalTasks(previousTasks);
       setErrorMessage(error.message || 'Failed to delete task.');
     } finally {
       setBusyTaskId(null);
@@ -86,7 +99,7 @@ export default function TasksBoardClient({ tasks }: { tasks: TaskRecord[] }) {
 
       <div className="flex-1 overflow-x-auto flex gap-6 pb-8 snap-x snap-mandatory">
         {columns.map((col, columnIndex) => {
-          const colTasks = tasks.filter((task) => task.status === col.id) || [];
+          const colTasks = localTasks.filter((task) => task.status === col.id) || [];
 
           return (
             <div key={col.id} className="w-80 shrink-0 flex flex-col snap-center">

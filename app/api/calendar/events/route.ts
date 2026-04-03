@@ -4,6 +4,8 @@ import { createMeetEvent } from '@/lib/google-meet';
 import { createClient } from '@/lib/supabase/server';
 import { getGoogleTokens, getPrimaryGoogleAccount } from '@/lib/google-account';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
+import { invalidateCachePrefix } from '@/lib/cache';
+import { startTimer } from '@/lib/perf';
 
 function normalizeDateTimeInput(value: string) {
   const parsed = new Date(value);
@@ -16,6 +18,7 @@ function normalizeDateTimeInput(value: string) {
 }
 
 export async function GET(request: Request) {
+  const timer = startTimer('api.calendar.list');
   try {
     const supabase = createClient();
     const {
@@ -38,14 +41,17 @@ export async function GET(request: Request) {
     const account = await getPrimaryGoogleAccount(supabase, user);
     const activeTokens = sessionTokens || getGoogleTokens(account);
     const events = activeTokens ? await listCalendarEvents(activeTokens, timeMin, timeMax) : [];
+    timer.end({ count: events.length });
     return NextResponse.json({ success: true, events });
   } catch (error: any) {
     console.error("Calendar GET error:", error);
+    timer.end({ error: true });
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const timer = startTimer('api.calendar.create');
   try {
     const supabase = createClient();
     const {
@@ -92,6 +98,8 @@ export async function POST(request: Request) {
     }
 
     const event = await createMeetEvent(activeTokens, summary, description, normalizedStart, normalizedEnd);
+    invalidateCachePrefix(`calendar:${user.id}:`);
+    timer.end();
     return NextResponse.json({ success: true, event });
   } catch (error: any) {
     const providerMessage =
@@ -100,6 +108,7 @@ export async function POST(request: Request) {
       error.message;
 
     console.error("Calendar POST error:", error);
+    timer.end({ error: true });
     return NextResponse.json({ success: false, error: providerMessage }, { status: 500 });
   }
 }

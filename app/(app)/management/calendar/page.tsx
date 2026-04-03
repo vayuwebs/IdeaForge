@@ -98,6 +98,15 @@ export default function CalendarPage() {
 
     setCreating(true);
     setErrorMessage(null);
+    const optimisticEvent = {
+      id: `optimistic-${Date.now()}`,
+      summary: newEvent.summary,
+      start: { dateTime: new Date(newEvent.start).toISOString() },
+      end: { dateTime: new Date(newEvent.end).toISOString() },
+      hangoutLink: undefined,
+    };
+
+    setEvents((prev) => [optimisticEvent, ...prev]);
     try {
       const res = await fetch('/api/calendar/events', {
         method: 'POST',
@@ -113,14 +122,16 @@ export default function CalendarPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setEvents((prev) => [data.event, ...prev]);
+        setEvents((prev) => [data.event, ...prev.filter((event) => event.id !== optimisticEvent.id)]);
         setShowModal(false);
         setNewEvent({ summary: '', description: '', start: '', end: '' });
       } else {
+        setEvents((prev) => prev.filter((event) => event.id !== optimisticEvent.id));
         setErrorMessage(data.error || 'Failed to create event.');
       }
     } catch (e) {
       console.error(e);
+      setEvents((prev) => prev.filter((event) => event.id !== optimisticEvent.id));
       setErrorMessage('Failed to create event.');
     }
     setCreating(false);

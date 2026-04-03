@@ -3,6 +3,7 @@ import type { createClient as createServerClientFactory } from '@/lib/supabase/s
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
 import { listCalendarEvents } from '@/lib/google-calendar';
+import { getOrSetCached } from '@/lib/cache';
 
 type SupabaseClient = ReturnType<typeof createServerClientFactory>;
 
@@ -86,7 +87,10 @@ async function resolveCalendarQuery(supabase: SupabaseClient, user: User, comman
     };
   }
 
-  const events = await listCalendarEvents(activeTokens, start.toISOString(), end.toISOString());
+  const cacheKey = `calendar:${user.id}:${start.toISOString()}:${end.toISOString()}`;
+  const { value: events } = await getOrSetCached(cacheKey, 30_000, () =>
+    listCalendarEvents(activeTokens, start.toISOString(), end.toISOString())
+  );
   const meetings = events.filter((event: any) => event.summary || event.start?.dateTime || event.start?.date);
   const monthLabel = start.toLocaleString(undefined, { month: 'long', year: 'numeric' });
 
@@ -106,17 +110,19 @@ async function resolveCalendarQuery(supabase: SupabaseClient, user: User, comman
 
 async function resolveTaskQuery(supabase: SupabaseClient, user: User, command: string) {
   const lower = command.toLowerCase();
-  const { data: tasks, error } = await supabase
-    .from('tasks')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  const { value: taskList } = await getOrSetCached(`tasks:${user.id}`, 10_000, async () => {
+    const { data: tasks, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load tasks: ${error.message}`);
-  }
+    if (error) {
+      throw new Error(`Failed to load tasks: ${error.message}`);
+    }
 
-  const taskList = tasks || [];
+    return tasks || [];
+  });
   const pending = taskList.filter((task) => task.status !== 'done');
   const overdue = pending.filter((task) => task.due_date && new Date(task.due_date).getTime() < Date.now());
   const atRisk = taskList.filter((task) => task.ai_risk_flag);
@@ -168,17 +174,19 @@ async function resolveTaskQuery(supabase: SupabaseClient, user: User, command: s
 
 async function resolveFinanceQuery(supabase: SupabaseClient, user: User, command: string) {
   const lower = command.toLowerCase();
-  const { data: expenses, error } = await supabase
-    .from('expenses')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('expense_date', { ascending: false });
+  const { value: txs } = await getOrSetCached(`finance:${user.id}`, 15_000, async () => {
+    const { data: expenses, error } = await supabase
+      .from('expenses')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('expense_date', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load finance data: ${error.message}`);
-  }
+    if (error) {
+      throw new Error(`Failed to load finance data: ${error.message}`);
+    }
 
-  const txs = expenses || [];
+    return expenses || [];
+  });
   const totalIncome = txs.filter((t) => t.amount > 0).reduce((sum, t) => sum + Number(t.amount), 0);
   const totalExpenses = txs
     .filter((t) => t.amount < 0)
@@ -212,17 +220,19 @@ async function resolveFinanceQuery(supabase: SupabaseClient, user: User, command
 
 async function resolveNotesQuery(supabase: SupabaseClient, user: User, command: string) {
   const lower = command.toLowerCase();
-  const { data: notes, error } = await supabase
-    .from('notes')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  const { value: noteList } = await getOrSetCached(`notes:${user.id}`, 15_000, async () => {
+    const { data: notes, error } = await supabase
+      .from('notes')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load notes: ${error.message}`);
-  }
+    if (error) {
+      throw new Error(`Failed to load notes: ${error.message}`);
+    }
 
-  const noteList = notes || [];
+    return notes || [];
+  });
   if (noteList.length === 0) {
     return { response: 'There are no notes or documents saved yet.' };
   }
@@ -244,17 +254,19 @@ async function resolveNotesQuery(supabase: SupabaseClient, user: User, command: 
 
 async function resolveIdeasQuery(supabase: SupabaseClient, user: User, command: string) {
   const lower = command.toLowerCase();
-  const { data: ideas, error } = await supabase
-    .from('ideas')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  const { value: ideaList } = await getOrSetCached(`ideas:${user.id}`, 15_000, async () => {
+    const { data: ideas, error } = await supabase
+      .from('ideas')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load ideas: ${error.message}`);
-  }
+    if (error) {
+      throw new Error(`Failed to load ideas: ${error.message}`);
+    }
 
-  const ideaList = ideas || [];
+    return ideas || [];
+  });
   if (ideaList.length === 0) {
     return { response: 'There are no evaluated ideas yet.' };
   }
@@ -282,17 +294,19 @@ async function resolveIdeasQuery(supabase: SupabaseClient, user: User, command: 
 }
 
 async function resolveStaffQuery(supabase: SupabaseClient, user: User) {
-  const { data: staff, error } = await supabase
-    .from('staff')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
+  const { value: members } = await getOrSetCached(`staff:${user.id}`, 15_000, async () => {
+    const { data: staff, error } = await supabase
+      .from('staff')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new Error(`Failed to load staff: ${error.message}`);
-  }
+    if (error) {
+      throw new Error(`Failed to load staff: ${error.message}`);
+    }
 
-  const members = staff || [];
+    return staff || [];
+  });
   if (members.length === 0) {
     return { response: 'There are no staff members recorded yet.' };
   }
@@ -310,6 +324,13 @@ export async function resolveCommandQuery(
   user: User,
   command: string
 ) {
+  if (!canResolveCommandQuery(command)) {
+    return {
+      response:
+        "I’m not fully sure which workspace area you want me to check yet. You can ask me about tasks, calendar, finance, notes, ideas, or staff, or give me a direct action like drafting an email or creating a note.",
+    };
+  }
+
   const lower = command.toLowerCase();
 
   if (lower.includes('meeting') || lower.includes('calendar') || lower.includes('event')) {
@@ -365,6 +386,38 @@ export async function resolveCommandQuery(
 
   return {
     response:
-      'I understood the request, but I could not confidently map it to calendar, tasks, finance, notes, ideas, or staff data yet. Try asking with one of those areas mentioned more explicitly.',
+      "I’m not fully sure which workspace area you want me to check yet. You can ask me about tasks, calendar, finance, notes, ideas, or staff, or give me a direct action like drafting an email or creating a note.",
   };
+}
+
+export function canResolveCommandQuery(command: string) {
+  const lower = command.toLowerCase();
+
+  return (
+    lower.includes('meeting') ||
+    lower.includes('calendar') ||
+    lower.includes('event') ||
+    lower.includes('task') ||
+    lower.includes('todo') ||
+    lower.includes('pending') ||
+    lower.includes('overdue') ||
+    lower.includes('finance') ||
+    lower.includes('expense') ||
+    lower.includes('income') ||
+    lower.includes('revenue') ||
+    lower.includes('balance') ||
+    lower.includes('spend') ||
+    lower.includes('note') ||
+    lower.includes('document') ||
+    lower.includes('doc') ||
+    lower.includes('knowledge') ||
+    lower.includes('idea') ||
+    lower.includes('evaluation') ||
+    lower.includes('valuator') ||
+    lower.includes('score') ||
+    lower.includes('staff') ||
+    lower.includes('team') ||
+    lower.includes('employee') ||
+    lower.includes('member')
+  );
 }
