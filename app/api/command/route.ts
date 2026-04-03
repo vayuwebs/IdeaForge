@@ -18,6 +18,7 @@ import { getOrSetCached } from '@/lib/cache';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
 import { listCalendarEvents } from '@/lib/google-calendar';
+import { getUserDisplayName } from '@/lib/profiles';
 
 async function buildWorkspaceSnapshot(supabase: ReturnType<typeof createClient>, user: any) {
   const [{ value: staff }, { value: tasks }, { value: notes }, { value: expenses }, { value: ideas }] = await Promise.all([
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
     }
 
     const workspaceSnapshot = await buildWorkspaceSnapshot(supabase, user);
+    const ownerName = await getUserDisplayName(supabase, user);
     const revisedAction = shouldReviseActiveAction(command, activeActionContext)
       ? await reviseActiveAction(command, activeActionContext, recentConversation)
       : null;
@@ -133,7 +135,7 @@ export async function POST(request: Request) {
           ...revisedAction,
           originalCommand: activeActionContext?.originalCommand || command,
         }
-      : await parseCommandIntent(command, workspaceSnapshot, pendingContext, recentConversation);
+      : await parseCommandIntent(command, workspaceSnapshot, pendingContext, recentConversation, ownerName);
     let resolvedParsed = parsed;
 
     if (parsed.intent === 'QUERY') {
@@ -266,7 +268,8 @@ export async function POST(request: Request) {
       const generatedEmail = await generateEmailActionDraft(
         draftInstruction,
         draftRecipient,
-        workspaceSnapshot
+        workspaceSnapshot,
+        ownerName
       );
       resolvedParsed = {
         ...resolvedParsed,

@@ -37,6 +37,10 @@ export type RecentConversationTurn = {
   text: string;
 };
 
+function getSignOffName(ownerName?: string) {
+  return ownerName?.trim() || 'IdeaForge User';
+}
+
 function getConversationalReply(command: string) {
   const trimmed = command.trim();
   const lowerCmd = trimmed.toLowerCase();
@@ -117,7 +121,8 @@ function summarizeRecentConversation(recentConversation?: RecentConversationTurn
     .join('\n');
 }
 
-function extractEmailDraftParts(command: string) {
+function extractEmailDraftParts(command: string, ownerName?: string) {
+  const signOffName = getSignOffName(ownerName);
   const emailMatch = command.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   const quotedBody =
     command.match(/"(.*?)"/)?.[1]?.trim() ||
@@ -150,8 +155,8 @@ function extractEmailDraftParts(command: string) {
     : 'Follow-up from IdeaForge';
 
   const draft = cleanedBody
-    ? `Hello,\n\n${cleanedBody}\n\nBest,\nArjun`
-    : `Hello,\n\nI wanted to follow up with you.\n\nBest,\nArjun`;
+    ? `Hello,\n\n${cleanedBody}\n\nBest,\n${signOffName}`
+    : `Hello,\n\nI wanted to follow up with you.\n\nBest,\n${signOffName}`;
 
   return {
     to: emailMatch?.[0] || recipientHint,
@@ -162,7 +167,7 @@ function extractEmailDraftParts(command: string) {
   };
 }
 
-function heuristicCommandIntent(command: string) {
+function heuristicCommandIntent(command: string, ownerName?: string) {
   const conversationalReply = getConversationalReply(command);
   if (conversationalReply) {
     return {
@@ -236,7 +241,7 @@ function heuristicCommandIntent(command: string) {
   }
 
   if (lowerCmd.includes('email') || lowerCmd.includes('mail') || lowerCmd.includes('message')) {
-    const emailData = extractEmailDraftParts(command);
+    const emailData = extractEmailDraftParts(command, ownerName);
 
     return {
       intent: 'EMAIL',
@@ -388,7 +393,8 @@ export async function parseCommandIntent(
   command: string,
   workspaceSnapshot?: WorkspaceSnapshot,
   pendingContext?: PendingCommandContext,
-  recentConversation?: RecentConversationTurn[]
+  recentConversation?: RecentConversationTurn[],
+  ownerName?: string
 ) {
   if (!genAI) {
     console.log('[MOCK COMMAND AI] Parsing:', command);
@@ -399,7 +405,7 @@ export async function parseCommandIntent(
   }
 
   if (!pendingContext?.originalCommand && shouldUseHeuristicFirst(command)) {
-    return heuristicCommandIntent(command);
+    return heuristicCommandIntent(command, ownerName);
   }
 
   const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
@@ -420,7 +426,7 @@ export async function parseCommandIntent(
     : '';
   
   const prompt = `
-    You are an AI command center for an executive named Arjun. You have access to the user's workspace and should interpret the command intelligently using the workspace snapshot below.
+    You are an AI command center for an executive named ${getSignOffName(ownerName)}. You have access to the user's workspace and should interpret the command intelligently using the workspace snapshot below.
 
     Workspace snapshot:
     ${workspaceContext}
@@ -475,7 +481,8 @@ export async function parseCommandIntent(
   } catch (e) {
     console.error('Command parsing fallback triggered:', e);
     return heuristicCommandIntent(
-      pendingContext?.originalCommand ? `${pendingContext.originalCommand}\nFollow-up: ${command}` : command
+      pendingContext?.originalCommand ? `${pendingContext.originalCommand}\nFollow-up: ${command}` : command,
+      ownerName
     );
   }
 }
@@ -528,9 +535,11 @@ export async function generateConversationalResponse(
 export async function generateEmailActionDraft(
   instruction: string,
   recipient?: string,
-  workspaceSnapshot?: WorkspaceSnapshot
+  workspaceSnapshot?: WorkspaceSnapshot,
+  ownerName?: string
 ) {
-  const fallback = extractEmailDraftParts(instruction);
+  const signOffName = getSignOffName(ownerName);
+  const fallback = extractEmailDraftParts(instruction, signOffName);
   const financeContext = workspaceSnapshot?.finance
     ? `
       Financial context from the app:
@@ -554,7 +563,7 @@ export async function generateEmailActionDraft(
 
   const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
   const prompt = `
-    You are an executive AI assistant drafting an email on behalf of Arjun.
+    You are an executive AI assistant drafting an email on behalf of ${signOffName}.
 
     User instruction:
     "${instruction}"
@@ -580,7 +589,7 @@ export async function generateEmailActionDraft(
     - Include concrete numbers when they are available and relevant.
 
     Return ONLY valid JSON in this exact shape:
-    { "subject": "subject line", "draft": "Hello,\\n\\nBody text\\n\\nBest,\\nArjun" }
+    { "subject": "subject line", "draft": "Hello,\\n\\nBody text\\n\\nBest,\\n${signOffName}" }
   `;
 
   try {

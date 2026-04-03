@@ -44,8 +44,9 @@ export async function getTokens(code: string) {
 export async function getUserProfile(tokens: any) {
   if (tokens.access_token === 'mock_access_token') {
     return {
-      email: 'arjun.demo@ideaforge.ai',
+      email: 'demo.user@ideaforge.ai',
       id: 'mock-google-id',
+      name: 'Demo User',
       verified_email: true
     };
   }
@@ -59,7 +60,7 @@ export async function listEmails(tokens: any, maxResults = 10) {
   if (!tokens || tokens.access_token === 'mock_access_token') {
     return [
       { id: '1', snippet: "Please review the attached spreadsheet for next quarter's digital spend...", subject: 'Q3 Marketing Budget Approval', from: 'Sarah Lee', date: '10:45 AM', threadId: 'thread1' },
-      { id: '2', snippet: "Hi Arjun, touching base on the final redlines for the term sheet...", subject: 'Follow up on Series A terms', from: 'Investors Group', date: 'Yesterday', threadId: 'thread2' },
+      { id: '2', snippet: "Hi there, touching base on the final redlines for the term sheet...", subject: 'Follow up on Series A terms', from: 'Investors Group', date: 'Yesterday', threadId: 'thread2' },
       { id: '3', snippet: "The drone test flight in Zone B went successfully with 0 incidents.", subject: 'Ops Update: Zone B', from: 'Operations Team', date: 'Oct 24', threadId: 'thread3' },
     ];
   }

@@ -28,6 +28,7 @@ function EmailContent() {
   const [draftText, setDraftText] = useState("");
   const [emails, setEmails] = useState<EmailMessage[]>([]);
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
+  const [ownerName, setOwnerName] = useState('your');
   const [activeEmail, setActiveEmail] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -50,6 +51,7 @@ function EmailContent() {
           if (data.success) {
             setEmails(data.emails || []);
             setAccounts(data.accounts || []);
+            setOwnerName(data.ownerName || 'your');
           } else {
             setErrorMessage(data.error || 'Failed to load email inbox.');
           }
@@ -86,13 +88,22 @@ function EmailContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          emailContext: email.snippet,
-          instruction: "Approve the budget and sound enthusiastic."
+          email: {
+            from: email.from || '',
+            subject: email.subject || '',
+            snippet: email.snippet || '',
+            date: email.date || '',
+          },
+          instruction: 'Draft a concise, context-aware reply to this specific email. Acknowledge the sender and respond directly to the request or update in the message.',
         })
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to generate draft.');
+      }
       setDraftText(data.draft || "Failed to generate draft.");
     } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : 'Error generating draft.');
       setDraftText("Error generating draft.");
     }
     setIsDrafting(false);
@@ -238,7 +249,7 @@ function EmailContent() {
                   {isDrafting ? (
                     <div className="flex flex-col items-center justify-center py-12 text-slate-400">
                       <Loader2 className="w-8 h-8 animate-spin mb-4 text-accent" />
-                      <p className="text-sm font-medium">Channeling Arjun's executive tone...</p>
+                      <p className="text-sm font-medium">Channeling {ownerName}&apos;s executive tone...</p>
                     </div>
                   ) : (
                     <div>

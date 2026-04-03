@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getStoredGoogleAccounts, getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
 import { listEmails } from '@/lib/gmail';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
+import { getUserDisplayName } from '@/lib/profiles';
 
 export async function GET() {
   try {
@@ -16,6 +17,7 @@ export async function GET() {
     }
 
     const accounts = await getStoredGoogleAccounts(supabase, user);
+    const ownerName = await getUserDisplayName(supabase, user);
     const sessionTokens = await getGoogleTokensFromSupabaseSession(supabase);
     const primaryAccount = await getPrimaryGoogleAccount(supabase, user);
     const activeTokens = sessionTokens || getGoogleTokens(primaryAccount);
@@ -24,6 +26,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       synced: Boolean(activeTokens),
+      ownerName,
       accounts: accounts.map((account) => ({
         id: account.id,
         email: account.email_address,

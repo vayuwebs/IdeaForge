@@ -6,12 +6,30 @@ type SupabaseClient =
   | ReturnType<typeof createServerClientFactory>
   | ReturnType<typeof createBrowserClientFactory>;
 
-export async function ensureProfile(supabase: SupabaseClient, user: User) {
-  const fullName =
+export function deriveUserFullName(user: User | null | undefined) {
+  if (!user) return 'IdeaForge User';
+
+  return (
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
     user.email?.split('@')[0] ||
-    'IdeaForge User';
+    'IdeaForge User'
+  );
+}
+
+export async function getUserDisplayName(supabase: SupabaseClient, user: User) {
+  const fallbackName = deriveUserFullName(user);
+  const { data } = await supabase
+    .from('profiles')
+    .select('full_name')
+    .eq('id', user.id)
+    .single();
+
+  return data?.full_name || fallbackName;
+}
+
+export async function ensureProfile(supabase: SupabaseClient, user: User) {
+  const fullName = deriveUserFullName(user);
 
   const { error } = await supabase
     .from('profiles')

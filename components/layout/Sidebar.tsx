@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Lightbulb, Users, Calendar, Settings, User, Shield, Banknote, CheckSquare, FileText } from 'lucide-react';
+import { Home, Lightbulb, Users, Calendar, Settings, User, Shield, Banknote, CheckSquare, FileText, Mail } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -26,6 +26,7 @@ export default function Sidebar() {
     { href: '/evaluate', label: 'Evaluate Idea', icon: Lightbulb },
     { href: '/ideas', label: 'My Ideas', icon: Users },
     { href: '/management/finance', label: 'Finance', icon: Banknote },
+    { href: '/management/email', label: 'Email', icon: Mail },
     { href: '/management/tasks', label: 'Tasks', icon: CheckSquare },
     { href: '/management/notes', label: 'Notes', icon: FileText },
     { href: '/management/calendar', label: 'Calendar', icon: Calendar },
