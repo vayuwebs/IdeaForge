@@ -1,6 +1,8 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { resolveNoteFolder } from '@/lib/note-folders'
+import { getReturnToPath } from '@/lib/return-to'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -12,28 +14,38 @@ export async function updateNote(noteId: string, formData: FormData) {
     redirect('/login?message=Must be logged in')
   }
 
+  const returnTo = formData.get('returnTo') as string | null
+  const folder = resolveNoteFolder({
+    category: formData.get('category') as string | null,
+    existingFolder: formData.get('existingFolder') as string | null,
+    newFolder: formData.get('newFolder') as string | null,
+  })
+
   const { error } = await supabase
     .from('notes')
     .update({
       title: (formData.get('title') as string) || 'Untitled Note',
       content: (formData.get('content') as string) || '',
-      category: (formData.get('category') as string) || 'General',
+      category: folder,
     })
     .eq('user_id', user.id)
     .eq('id', noteId)
 
   if (error) {
     console.error('Update note error', error)
-    redirect(`/management/notes/${noteId}?error=save`)
+    const returnToQuery = getReturnToPath(returnTo, '')
+    const suffix = returnToQuery ? `&returnTo=${encodeURIComponent(returnToQuery)}` : ''
+    redirect(`/management/notes/${noteId}?error=save${suffix}`)
   }
 
   revalidatePath('/management/notes')
-  revalidatePath(`/management/notes/${noteId}`)
-  redirect(`/management/notes/${noteId}?saved=1`)
+  redirect(getReturnToPath(returnTo, `/management/notes?folder=${encodeURIComponent(folder)}`))
 }
 
-export async function deleteNote(noteId: string) {
+export async function deleteNote(noteId: string, formData: FormData) {
   const supabase = createClient()
+
+  const returnTo = formData.get('returnTo') as string | null
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
@@ -48,9 +60,11 @@ export async function deleteNote(noteId: string) {
 
   if (error) {
     console.error('Delete note error', error)
-    redirect(`/management/notes/${noteId}?error=delete`)
+    const returnToQuery = getReturnToPath(returnTo, '')
+    const suffix = returnToQuery ? `&returnTo=${encodeURIComponent(returnToQuery)}` : ''
+    redirect(`/management/notes/${noteId}?error=delete${suffix}`)
   }
 
   revalidatePath('/management/notes')
-  redirect('/management/notes')
+  redirect(getReturnToPath(returnTo, '/management/notes'))
 }

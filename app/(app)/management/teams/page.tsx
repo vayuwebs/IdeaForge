@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { Building2, MailPlus, Shield, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import SubmitButton from '@/components/ui/submit-button';
 import { getAccessContext } from '@/lib/access';
 import { syncUserWorkspaceAccess } from '@/lib/invitations';
 import { getActiveWorkspaceId } from '@/lib/workspaces';
 import {
   assignMemberToTeam,
   createWorkspaceTeam,
+  deleteWorkspaceInvite,
   inviteWorkspaceMember,
   removeTeamMember,
   removeWorkspaceMember,
@@ -143,7 +145,7 @@ export default async function TeamsPage({
 
   return (
     <div className="min-h-screen bg-bg p-8 text-slate-900">
-      <div className="mx-auto max-w-6xl">
+      <div className="w-full max-w-none">
         <section className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="max-w-2xl">
@@ -166,6 +168,10 @@ export default async function TeamsPage({
                 ? 'The invite record was created, but no email was sent. Connect a working Google sending account before inviting members by email.'
                 : searchParams.error === 'duplicate-team'
                   ? 'A team with this name already exists in this workspace. Use a different team name or update the existing team instead.'
+                  : searchParams.error === 'duplicate-limit'
+                    ? 'Very similar team or invite submissions are limited. Please change the details or wait before trying again.'
+                    : searchParams.error === 'rate-limit'
+                      ? 'Too many submissions in a short time. Please wait a little and try again.'
                   : searchParams.error === 'team-required-for-manager-invite'
                     ? 'Managers must choose one of their teams when sending an invite.'
                     : `Team action failed with code: ${searchParams.error}`}
@@ -179,6 +185,11 @@ export default async function TeamsPage({
           {searchParams?.success === 'invite-created' && (
             <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
               Invite created successfully. The invited user will join the workspace automatically on login.
+            </div>
+          )}
+          {searchParams?.success === 'invite-deleted' && (
+            <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+              Invite deleted successfully.
             </div>
           )}
         </section>
@@ -205,12 +216,12 @@ export default async function TeamsPage({
         </section>
 
         {(access.canManageTeams || access.canManageWorkspace) && (
-          <section className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section className="mt-8 grid items-stretch gap-6 lg:grid-cols-2">
             {access.canManageTeams && (
-              <form action={createWorkspaceTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+              <form action={createWorkspaceTeam} className="flex h-full flex-col rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <h2 className="text-xl font-bold text-navy">Create Team</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">Create a team and optionally assign its manager immediately.</p>
-                <div className="mt-6 space-y-4">
+                <div className="mt-6 flex-1 space-y-4">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team Name</label>
                     <input name="name" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Product Team" />
@@ -232,15 +243,17 @@ export default async function TeamsPage({
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Create Team
-                  </button>
+                  <SubmitButton
+                    label="Create Team"
+                    pendingLabel="Creating..."
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+                  />
                 </div>
               </form>
             )}
 
             {(access.canManageWorkspace || access.canManageTeams) && (
-              <form action={inviteWorkspaceMember} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+              <form action={inviteWorkspaceMember} className="flex h-full flex-col rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <h2 className="text-xl font-bold text-navy">Invite Member</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
                   Create a workspace invite that will be accepted automatically when that user logs in.
@@ -248,7 +261,7 @@ export default async function TeamsPage({
                     ? ' Owners and admins can invite people across the full workspace.'
                     : ' Managers can invite people directly into the teams they manage.'}
                 </p>
-                <div className="mt-6 space-y-4">
+                <div className="mt-6 flex-1 space-y-4">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Email</label>
                     <input name="email" type="email" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="member@example.com" />
@@ -284,20 +297,22 @@ export default async function TeamsPage({
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Save Invite
-                  </button>
+                  <SubmitButton
+                    label="Save Invite"
+                    pendingLabel="Saving..."
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+                  />
                 </div>
               </form>
             )}
           </section>
         )}
 
-        <section className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="space-y-6">
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+        <section className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)]">
+          <div className="min-w-0 space-y-6">
+            <div className="flex h-[20rem] flex-col rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
               <h2 className="text-xl font-bold text-navy">Current Teams</h2>
-              <div className="mt-6 space-y-3">
+              <div className="mt-6 flex-1 space-y-3 overflow-y-auto pr-1">
                 {teamList.length === 0 ? (
                   <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No teams created yet.</div>
                 ) : (
@@ -349,7 +364,7 @@ export default async function TeamsPage({
                     </span>
                   </div>
 
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
                     {selectedTeamMembers.length === 0 ? (
                       <div className="text-sm text-slate-500">No members assigned yet.</div>
                     ) : (
@@ -366,9 +381,11 @@ export default async function TeamsPage({
                             <form action={removeTeamMember}>
                               <input type="hidden" name="teamId" value={selectedTeam.id} />
                               <input type="hidden" name="memberUserId" value={membership.user_id} />
-                              <button type="submit" className="rounded-lg border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
-                                Remove
-                              </button>
+                              <SubmitButton
+                                label="Remove"
+                                pendingLabel="Removing..."
+                                className="rounded-lg border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                              />
                             </form>
                           )}
                         </div>
@@ -392,9 +409,11 @@ export default async function TeamsPage({
                       </div>
                       <textarea name="description" rows={2} defaultValue={selectedTeam.description || ''} className="w-full rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" />
                       <div className="flex justify-end">
-                        <button type="submit" className="rounded-xl bg-[#455f87] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                          Update Team
-                        </button>
+                        <SubmitButton
+                          label="Update Team"
+                          pendingLabel="Updating..."
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+                        />
                       </div>
                     </form>
                   )}
@@ -403,41 +422,45 @@ export default async function TeamsPage({
             </div>
 
             {canViewWorkspaceData && (
-              <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+              <div className="flex h-[36rem] flex-col rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <div className="flex items-center gap-3">
                   <Users className="h-5 w-5 text-accent" />
                   <h2 className="text-xl font-bold text-navy">Workspace Members</h2>
                 </div>
-                <div className="mt-6 space-y-3">
+                <div className="mt-6 flex-1 space-y-3 overflow-y-auto pr-1">
                   {memberOptions.map((member) => (
                     <div key={member.user_id} className="rounded-2xl bg-slate-50 px-4 py-4">
-                      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                         <div>
                           <p className="text-sm font-semibold text-navy">{member.displayName}</p>
                           <p className="mt-1 text-xs text-slate-400">{member.email || 'Email not available'}</p>
                           <p className="mt-1 text-xs text-slate-500">Current role: {member.role}</p>
                         </div>
                         {access.canManageWorkspace ? (
-                          <div className="flex flex-col gap-2 sm:flex-row">
-                            <form action={updateWorkspaceMemberRole} className="flex gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                            <form action={updateWorkspaceMemberRole} className="flex gap-2 sm:items-end">
                               <input type="hidden" name="memberUserId" value={member.user_id} />
-                              <select name="role" defaultValue={member.role} className="rounded-xl bg-white px-3 py-2 text-sm text-[#2a3439] ring-1 ring-[rgba(169,180,185,0.12)] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                              <select name="role" defaultValue={member.role} className="min-h-11 rounded-xl bg-white px-3 py-2 text-sm text-[#2a3439] ring-1 ring-[rgba(169,180,185,0.12)] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                                 <option value="owner">Owner</option>
                                 <option value="admin">Admin</option>
                                 <option value="manager">Manager</option>
                                 <option value="member">Member</option>
                                 <option value="viewer">Viewer</option>
                               </select>
-                              <button type="submit" className="rounded-xl bg-[#455f87] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                                Save Role
-                              </button>
+                              <SubmitButton
+                                label="Save Role"
+                                pendingLabel="Saving..."
+                                className="min-h-11 rounded-xl bg-[#455f87] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+                              />
                             </form>
                             {member.user_id !== user.id && (
                               <form action={removeWorkspaceMember}>
                                 <input type="hidden" name="memberUserId" value={member.user_id} />
-                                <button type="submit" className="rounded-xl border border-red-100 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
-                                  Remove
-                                </button>
+                                <SubmitButton
+                                  label="Remove"
+                                  pendingLabel="Removing..."
+                                  className="min-h-11 rounded-xl border border-red-100 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                />
                               </form>
                             )}
                           </div>
@@ -454,7 +477,7 @@ export default async function TeamsPage({
             )}
           </div>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {access.canManageTeams && (
               <form action={assignMemberToTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <h2 className="text-xl font-bold text-navy">Assign Member To Team</h2>
@@ -489,9 +512,11 @@ export default async function TeamsPage({
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Assign Member
-                  </button>
+                  <SubmitButton
+                    label="Assign Member"
+                    pendingLabel="Assigning..."
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+                  />
                 </div>
               </form>
             )}
@@ -501,14 +526,27 @@ export default async function TeamsPage({
                 <Shield className="h-5 w-5 text-accent" />
                 <h2 className="text-xl font-bold text-navy">Recent Invites</h2>
               </div>
-              <div className="mt-6 space-y-3">
+              <div className="mt-6 space-y-3 lg:max-h-[28rem] lg:overflow-y-auto lg:pr-1">
                 {inviteList.length === 0 ? (
                   <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No invites sent yet.</div>
                 ) : (
                   inviteList.map((invite) => (
                     <div key={invite.id} className="rounded-2xl bg-slate-50 px-4 py-4">
-                      <p className="text-sm font-semibold text-navy">{invite.email}</p>
-                      <p className="mt-1 text-xs text-slate-500">{invite.role} - {invite.status}</p>
+                      <div className="flex min-h-[4.5rem] items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-navy">{invite.email}</p>
+                          <p className="mt-1 text-xs text-slate-500">{invite.role} - {invite.status}</p>
+                        </div>
+                        <form action={deleteWorkspaceInvite}>
+                          <input type="hidden" name="inviteId" value={invite.id} />
+                          {selectedTeam ? <input type="hidden" name="selectedTeamId" value={selectedTeam.id} /> : null}
+                          <SubmitButton
+                            label="Delete"
+                            pendingLabel="Deleting..."
+                            className="rounded-lg border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          />
+                        </form>
+                      </div>
                     </div>
                   ))
                 )}

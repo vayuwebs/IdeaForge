@@ -10,11 +10,11 @@ import {
   CheckSquare,
   FileText,
   Home,
+  Loader2,
   Lightbulb,
   Mail,
   Plus,
   Settings,
-  Shield,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -34,7 +34,6 @@ const iconMap = {
   banknote: Banknote,
   mail: Mail,
   settings: Settings,
-  shield: Shield,
 } as const;
 
 export default function Sidebar() {
@@ -46,6 +45,7 @@ export default function Sidebar() {
   const [workspaces, setWorkspaces] = useState<Array<{ id: string; name: string; role: string }>>([]);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false);
+  const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<string | null>(null);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
 
@@ -99,6 +99,7 @@ export default function Sidebar() {
 
     try {
       setIsSwitchingWorkspace(true);
+      setSwitchingWorkspaceId(workspaceId);
       const res = await fetch('/api/workspaces/active', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -117,6 +118,7 @@ export default function Sidebar() {
       console.error('Failed to switch workspace:', error);
     } finally {
       setIsSwitchingWorkspace(false);
+      setSwitchingWorkspaceId(null);
     }
   }
 
@@ -190,15 +192,20 @@ export default function Sidebar() {
                       key={workspace.id}
                       type="button"
                       onClick={() => switchWorkspace(workspace.id, workspace.name)}
+                      disabled={isSwitchingWorkspace}
                       className={`flex w-full items-center justify-between px-3 py-3 text-left transition-colors ${
                         isCurrent ? 'bg-[#eef3f8] text-[#1e3a5f]' : 'text-[#566166] hover:bg-[#f7f9fb]'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{workspace.name}</span>
                         <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">{workspace.role}</span>
                       </span>
-                      {isCurrent && <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#455f87]">Open</span>}
+                      {switchingWorkspaceId === workspace.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#455f87]" />
+                      ) : isCurrent ? (
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#455f87]">Open</span>
+                      ) : null}
                     </button>
                   );
                 })
@@ -219,8 +226,8 @@ export default function Sidebar() {
                     disabled={isCreatingWorkspace || !newWorkspaceName.trim()}
                     className="inline-flex items-center gap-1 rounded-xl bg-[#455f87] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Plus size={14} />
-                    Create
+                    {isCreatingWorkspace ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                    {isCreatingWorkspace ? 'Creating...' : 'Create'}
                   </button>
                 </div>
               </div>

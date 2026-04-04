@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Shield, ChevronDown, Building2 } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, Building2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import type { AppRole } from '@/lib/access';
 
@@ -20,6 +20,7 @@ export default function ProfileDropdown() {
   const [email, setEmail] = useState<string>('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [accessRole, setAccessRole] = useState<AppRole>('member');
   const [workspaceName, setWorkspaceName] = useState('Personal Workspace');
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -93,6 +94,7 @@ export default function ProfileDropdown() {
   }, []);
 
   const handleSignOut = async () => {
+    setIsSigningOut(true);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push('/');
@@ -103,7 +105,6 @@ export default function ProfileDropdown() {
     ? profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : email?.[0]?.toUpperCase() || '?';
   const roleLabel = accessRole.charAt(0).toUpperCase() + accessRole.slice(1);
-  const canAccessAdmin = accessRole === 'owner' || accessRole === 'admin';
 
   if (loading) {
     return <div className="h-9 w-9 animate-pulse rounded-full bg-[#e1e9ee]" />;
@@ -180,26 +181,17 @@ export default function ProfileDropdown() {
               <User size={16} className="text-slate-400" />
               My Dashboard
             </Link>
-            {canAccessAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
-              >
-                <Shield size={16} className="text-indigo-500" />
-                Admin Panel
-              </Link>
-            )}
           </div>
 
           {/* Sign Out */}
           <div className="border-t border-[rgba(169,180,185,0.12)] py-2">
             <button
               onClick={handleSignOut}
+              disabled={isSigningOut}
               className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors w-full text-left"
             >
-              <LogOut size={16} />
-              Sign Out
+              {isSigningOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+              {isSigningOut ? 'Signing Out...' : 'Sign Out'}
             </button>
           </div>
         </div>

@@ -217,8 +217,9 @@ export default function ComposeEmailReferenceCard({
                           type="button"
                           onClick={() => onExecuteSuggestedAction(action)}
                           disabled={executingActionTitle === action.title}
-                          className="rounded-full bg-[#edf2f7] px-3 py-1.5 text-[11px] font-semibold text-[#35527d] transition hover:bg-[#e2e9f2] disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#edf2f7] px-3 py-1.5 text-[11px] font-semibold text-[#35527d] transition hover:bg-[#e2e9f2] disabled:opacity-60"
                         >
+                          {executingActionTitle === action.title ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                           {executingActionTitle === action.title ? "Working..." : action.type === "task" ? "Create" : "Save"}
                         </button>
                       </div>
@@ -259,7 +260,7 @@ export default function ComposeEmailReferenceCard({
               className="rounded-lg p-2 transition hover:text-[#35527d]"
               title="Generate AI draft"
             >
-              <Sparkles className="h-4 w-4" />
+              {isDrafting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             </button>
             <div className="mx-2 hidden h-5 w-px bg-slate-200 sm:block" />
             <div className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500">

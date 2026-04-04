@@ -1,7 +1,7 @@
 "use client";
 
-import { FileText, MoreVertical, Pencil, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { FileText, Loader2, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   DropdownMenu,
@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { withReturnTo } from '@/lib/return-to';
 
 type NoteRecord = {
   id: string;
@@ -21,17 +22,20 @@ type NoteRecord = {
 
 export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const currentPath = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ''}`;
 
   useEffect(() => {
     notes.slice(0, 12).forEach((note) => {
-      router.prefetch(`/management/notes/${note.id}`);
+      router.prefetch(withReturnTo(`/management/notes/${note.id}`, currentPath));
     });
-  }, [notes, router]);
+  }, [currentPath, notes, router]);
 
   const openNote = (id: string) => {
-    router.push(`/management/notes/${id}`);
+    router.push(withReturnTo(`/management/notes/${id}`, currentPath));
   };
 
   const deleteNote = async (id: string) => {
@@ -66,7 +70,7 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
           return (
             <div
               key={note.id}
-              onMouseEnter={() => router.prefetch(`/management/notes/${note.id}`)}
+              onMouseEnter={() => router.prefetch(withReturnTo(`/management/notes/${note.id}`, currentPath))}
               onClick={() => openNote(note.id)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -108,7 +112,7 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
                       }}
                       disabled={isBusy}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                       {isBusy ? 'Deleting...' : 'Delete Note'}
                     </DropdownMenuItem>
                   </DropdownMenuContent>

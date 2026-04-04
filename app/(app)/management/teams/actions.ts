@@ -11,6 +11,7 @@ import { ensureProfile, getUserDisplayName } from '@/lib/profiles'
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account'
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session'
 import { sendEmail } from '@/lib/gmail'
+import { guardSubmission } from '@/lib/submission-guard'
 
 function slugify(value: string) {
   return value
@@ -60,6 +61,18 @@ export async function createWorkspaceTeam(formData: FormData) {
   }
 
   const teamSlug = `${slugify(name)}-${workspaceId.slice(0, 6)}`
+
+  const createTeamGuard = guardSubmission({
+    actorId: user.id,
+    scope: 'team-create',
+    fingerprint: `${workspaceId}|${name}|${description}`,
+    rateLimit: { windowMs: 10 * 60 * 1000, max: 8 },
+    duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+  })
+
+  if (!createTeamGuard.ok) {
+    redirect(`/management/teams?error=${createTeamGuard.code}`)
+  }
 
   const { data: team, error: teamError } = await admin
     .from('teams')
@@ -162,6 +175,18 @@ export async function inviteWorkspaceMember(formData: FormData) {
     redirect('/management/teams?error=team-required-for-manager-invite')
   }
 
+  const inviteGuard = guardSubmission({
+    actorId: user.id,
+    scope: 'workspace-invite',
+    fingerprint: `${workspaceId}|${email}|${normalizedRole}|${teamId || ''}`,
+    rateLimit: { windowMs: 10 * 60 * 1000, max: 8 },
+    duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+  })
+
+  if (!inviteGuard.ok) {
+    redirect(`/management/teams?error=${inviteGuard.code}`)
+  }
+
   const { error } = await admin
     .from('workspace_invites')
     .insert({
@@ -224,6 +249,66 @@ export async function inviteWorkspaceMember(formData: FormData) {
 
   revalidatePath('/management/teams')
   redirect('/management/teams?success=invite-created')
+}
+
+export async function deleteWorkspaceInvite(formData: FormData) {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login?message=Must be logged in')
+  }
+
+  const access = await getAccessContext(supabase, user)
+  const admin = createAdminClient()
+  const workspaceId = (await getActiveWorkspaceId(supabase, user.id)) || access.workspace?.id
+  const inviteId = String(formData.get('inviteId') || '').trim()
+  const selectedTeamId = String(formData.get('selectedTeamId') || '').trim()
+
+  if (!workspaceId || !inviteId) {
+    redirect('/management/teams?error=missing-invite-delete-fields')
+  }
+
+  const { data: invite, error: inviteLookupError } = await admin
+    .from('workspace_invites')
+    .select('id,workspace_id,team_id')
+    .eq('id', inviteId)
+    .maybeSingle()
+
+  if (inviteLookupError || !invite || invite.workspace_id !== workspaceId) {
+    console.error('Delete workspace invite lookup error', inviteLookupError)
+    redirect('/management/teams?error=invalid-invite')
+  }
+
+  const canDeleteInvite =
+    access.canManageWorkspace ||
+    (access.canManageTeams &&
+      !!invite.team_id &&
+      access.managedTeamIds.includes(invite.team_id))
+
+  if (!canDeleteInvite) {
+    redirect('/management/teams?error=forbidden')
+  }
+
+  const { error } = await admin
+    .from('workspace_invites')
+    .delete()
+    .eq('id', inviteId)
+    .eq('workspace_id', workspaceId)
+
+  if (error) {
+    console.error('Delete workspace invite error', error)
+    redirect('/management/teams?error=delete-invite-failed')
+  }
+
+  revalidatePath('/management/teams')
+  redirect(
+    selectedTeamId
+      ? `/management/teams?team=${selectedTeamId}&success=invite-deleted`
+      : '/management/teams?success=invite-deleted'
+  )
 }
 
 export async function assignMemberToTeam(formData: FormData) {

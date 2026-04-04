@@ -3,13 +3,19 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import TaskAssignmentFields from '@/components/tasks/TaskAssignmentFields'
+import SubmitButton from '@/components/ui/submit-button'
 import { addTask } from './actions'
 import { getAccessContext } from '@/lib/access'
 import { syncUserWorkspaceAccess } from '@/lib/invitations'
 import { getActiveWorkspaceId } from '@/lib/workspaces'
 import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/workspace-team-access'
+import { getReturnToPath } from '@/lib/return-to'
 
-export default async function NewTaskPage() {
+export default async function NewTaskPage({
+  searchParams,
+}: {
+  searchParams?: { error?: string; returnTo?: string }
+}) {
   const supabase = createClient()
   const {
     data: { user },
@@ -79,6 +85,7 @@ export default async function NewTaskPage() {
       team_id: membership.team_id,
       staff_id: membership.user_id,
     }))
+  const returnTo = getReturnToPath(searchParams?.returnTo, '/management/tasks')
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-background p-8">
@@ -89,7 +96,18 @@ export default async function NewTaskPage() {
         </p>
       </header>
 
+      {searchParams?.error && (
+        <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {searchParams.error === 'duplicate-limit'
+            ? 'Very similar tasks can only be created twice in a day. Please adjust the task details.'
+            : searchParams.error === 'rate-limit'
+              ? 'Too many task submissions in a short time. Please wait a little and try again.'
+              : 'Failed to create task.'}
+        </div>
+      )}
+
       <form action={addTask} className="space-y-5 rounded-[1.5rem] bg-white p-8 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
+        <input type="hidden" name="returnTo" value={returnTo} />
         <div className="rounded-2xl bg-[#f7f4ee] p-4 text-sm leading-7 text-[#566166] ring-1 ring-[rgba(169,180,185,0.1)]">
           Managers can assign only within the teams they manage. Owners and admins can assign across the workspace.
         </div>
@@ -135,12 +153,14 @@ export default async function NewTaskPage() {
         />
 
         <div className="flex justify-end gap-3 pt-4">
-          <Link href="/management/tasks" className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
+          <Link href={returnTo} className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
             Cancel
           </Link>
-          <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-            Save Task
-          </button>
+          <SubmitButton
+            label="Save Task"
+            pendingLabel="Saving Task..."
+            className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+          />
         </div>
       </form>
     </div>

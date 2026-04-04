@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { invalidateCachePrefix } from '@/lib/cache';
 import { startTimer } from '@/lib/perf';
+import { guardSubmission } from '@/lib/submission-guard';
 
 function buildProfileRecord(user: any) {
   return {
@@ -39,6 +40,18 @@ export async function POST(request: Request) {
     const titleValue = title?.trim() || 'Quick Note';
     const contentValue = content.trim();
     const categoryValue = category?.trim() || 'General';
+
+    const guard = guardSubmission({
+      actorId: user.id,
+      scope: 'note-create',
+      fingerprint: `${titleValue}|${contentValue}|${categoryValue}`,
+      rateLimit: { windowMs: 10 * 60 * 1000, max: 12 },
+      duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+    });
+
+    if (!guard.ok) {
+      return NextResponse.json({ success: false, error: guard.error }, { status: 429 });
+    }
 
     const { data, error } = await supabase
       .from('notes')

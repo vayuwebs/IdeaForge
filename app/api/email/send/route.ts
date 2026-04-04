@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
 import { sendEmail } from '@/lib/gmail';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
+import { guardSubmission } from '@/lib/submission-guard';
 
 export async function POST(request: Request) {
   try {
@@ -22,6 +23,18 @@ export async function POST(request: Request) {
         { success: false, error: 'Missing required email fields.' },
         { status: 400 }
       );
+    }
+
+    const guard = guardSubmission({
+      actorId: user.id,
+      scope: 'email-send',
+      fingerprint: `${to}|${subject}|${body}`,
+      rateLimit: { windowMs: 10 * 60 * 1000, max: 8 },
+      duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+    });
+
+    if (!guard.ok) {
+      return NextResponse.json({ success: false, error: guard.error }, { status: 429 });
     }
 
     const sessionTokens = await getGoogleTokensFromSupabaseSession(supabase);

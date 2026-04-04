@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { getTaskAssignmentLabel } from '@/lib/task-assignment';
+import { withReturnTo } from '@/lib/return-to';
 import {
   Dialog,
   DialogContent,
@@ -362,7 +363,7 @@ export default function TasksBoardClient({
 
                 {canCreateTasks && (
                   <Link
-                    href="/management/tasks/new"
+                    href={withReturnTo('/management/tasks/new', '/management/tasks')}
                     className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-slate-400 transition-all hover:bg-white hover:text-navy hover:shadow-sm"
                   >
                     <Plus className="h-4 w-4" /> Add Card
@@ -466,7 +467,7 @@ export default function TasksBoardClient({
             <Button variant="outline" onClick={closeEditDialog} disabled={isSavingEdit}>
               Cancel
             </Button>
-            <Button onClick={saveTaskEdits} disabled={isSavingEdit}>
+            <Button onClick={saveTaskEdits} loading={isSavingEdit}>
               {isSavingEdit ? 'Saving...' : 'Save Changes'}
             </Button>
           </DialogFooter>

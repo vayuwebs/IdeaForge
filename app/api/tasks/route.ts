@@ -10,6 +10,7 @@ import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/work
 import { startTimer } from '@/lib/perf';
 import { invalidateCachePrefix } from '@/lib/cache';
 import { insertTaskWithSchemaFallback, updateTaskWithSchemaFallback } from '@/lib/supabase-schema';
+import { guardSubmission } from '@/lib/submission-guard';
 
 type WorkspaceMemberRecord = {
   user_id: string;
@@ -201,6 +202,18 @@ export async function POST(request: Request) {
 
     if (!assignmentCheck.ok) {
       return NextResponse.json({ success: false, error: assignmentCheck.error }, { status: 403 });
+    }
+
+    const guard = guardSubmission({
+      actorId: user.id,
+      scope: 'task-create',
+      fingerprint: `${title}|${description || ''}|${dueDate || ''}`,
+      rateLimit: { windowMs: 10 * 60 * 1000, max: 12 },
+      duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+    });
+
+    if (!guard.ok) {
+      return NextResponse.json({ success: false, error: guard.error }, { status: 429 });
     }
 
     const { data, error } = await insertTaskWithSchemaFallback(admin, {

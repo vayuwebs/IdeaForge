@@ -10,6 +10,8 @@ import { syncUserWorkspaceAccess } from '@/lib/invitations'
 import { getActiveWorkspaceId } from '@/lib/workspaces'
 import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/workspace-team-access'
 import { insertTaskWithSchemaFallback } from '@/lib/supabase-schema'
+import { getReturnToPath } from '@/lib/return-to'
+import { guardSubmission } from '@/lib/submission-guard'
 
 export async function addTask(formData: FormData) {
   const supabase = createClient()
@@ -46,6 +48,9 @@ export async function addTask(formData: FormData) {
   const assignmentType = normalizeTaskAssignmentType(formData.get('assignmentType') as string)
   const assignedStaffId = String(formData.get('assignedStaffId') || '').trim()
   const assignedTeamId = String(formData.get('assignedTeamId') || '').trim()
+  const returnTo = formData.get('returnTo') as string | null
+  const errorReturnTo = getReturnToPath(returnTo, '')
+  const returnToQuery = errorReturnTo ? `&returnTo=${encodeURIComponent(errorReturnTo)}` : ''
 
   const [{ data: workspaceMembers }, { data: teams }, { data: teamMemberships }] = await Promise.all([
     admin
@@ -75,7 +80,7 @@ export async function addTask(formData: FormData) {
     assignedStaffId &&
     !visibleMembers.some((member) => member.user_id === assignedStaffId)
   ) {
-    redirect('/management/tasks/new?error=invalid-assignee')
+    redirect(`/management/tasks/new?error=invalid-assignee${returnToQuery}`)
   }
 
   if (
@@ -83,7 +88,7 @@ export async function addTask(formData: FormData) {
     assignedTeamId &&
     !visibleTeams.some((team) => team.id === assignedTeamId)
   ) {
-    redirect('/management/tasks/new?error=invalid-team')
+    redirect(`/management/tasks/new?error=invalid-team${returnToQuery}`)
   }
 
   if (assignmentType === 'team_member' && assignedTeamId && assignedStaffId) {
@@ -91,7 +96,7 @@ export async function addTask(formData: FormData) {
       (membership) => membership.team_id === assignedTeamId && membership.user_id === assignedStaffId
     )
     if (!isInTeam) {
-      redirect('/management/tasks/new?error=member-not-in-team')
+      redirect(`/management/tasks/new?error=member-not-in-team${returnToQuery}`)
     }
   }
 
@@ -113,14 +118,26 @@ export async function addTask(formData: FormData) {
     ...assignmentFields,
   }
 
+  const guard = guardSubmission({
+    actorId: user.id,
+    scope: 'task-create',
+    fingerprint: `${newTask.title}|${newTask.description || ''}|${newTask.due_date || ''}`,
+    rateLimit: { windowMs: 10 * 60 * 1000, max: 12 },
+    duplicateLimit: { windowMs: 24 * 60 * 60 * 1000, max: 2 },
+  })
+
+  if (!guard.ok) {
+    redirect(`/management/tasks/new?error=${guard.code}${returnToQuery}`)
+  }
+
   const { error } = await insertTaskWithSchemaFallback(admin, newTask)
 
   if (error) {
     console.error('Insert error', error)
-    redirect('/management/tasks/new?error=Fail')
+    redirect(`/management/tasks/new?error=Fail${returnToQuery}`)
   }
 
   revalidatePath('/management/tasks')
   revalidatePath('/dashboard')
-  redirect('/management/tasks')
+  redirect(getReturnToPath(returnTo, '/management/tasks'))
 }

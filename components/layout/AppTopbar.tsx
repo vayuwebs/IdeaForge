@@ -1,46 +1,50 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, CalendarPlus2, CheckSquare, ChevronDown, FileText, Lightbulb, MailPlus, Plus, Search, Sparkles } from "lucide-react";
 import ProfileDropdown from "@/components/layout/ProfileDropdown";
-
-const quickActions = [
-  {
-    href: "/management/tasks/new",
-    label: "Create Task",
-    description: "Add a new task for execution.",
-    icon: CheckSquare,
-  },
-  {
-    href: "/management/notes/new",
-    label: "Create Note",
-    description: "Capture a memo or quick document.",
-    icon: FileText,
-  },
-  {
-    href: "/management/email?compose=true",
-    label: "Draft Email",
-    description: "Open compose with workspace recipients.",
-    icon: MailPlus,
-  },
-  {
-    href: "/management/calendar",
-    label: "Plan Meeting",
-    description: "Jump into calendar planning.",
-    icon: CalendarPlus2,
-  },
-  {
-    href: "/evaluate",
-    label: "Evaluate Idea",
-    description: "Run a quick idea evaluation.",
-    icon: Lightbulb,
-  },
-];
+import { withReturnTo } from "@/lib/return-to";
 
 export default function AppTopbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentPath = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
+  const quickActions = [
+    {
+      href: withReturnTo("/management/tasks/new", currentPath),
+      label: "Create Task",
+      description: "Add a new task for execution.",
+      icon: CheckSquare,
+    },
+    {
+      href: withReturnTo("/management/notes/new", currentPath),
+      label: "Create Note",
+      description: "Capture a memo or quick document.",
+      icon: FileText,
+    },
+    {
+      href: withReturnTo("/management/email?compose=true", currentPath),
+      label: "Draft Email",
+      description: "Open compose with workspace recipients.",
+      icon: MailPlus,
+    },
+    {
+      href: "/management/calendar",
+      label: "Plan Meeting",
+      description: "Jump into calendar planning.",
+      icon: CalendarPlus2,
+    },
+    {
+      href: "/evaluate",
+      label: "Evaluate Idea",
+      description: "Run a quick idea evaluation.",
+      icon: Lightbulb,
+    },
+  ];
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

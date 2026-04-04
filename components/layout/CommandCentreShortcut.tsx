@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, Send, Sparkles, X } from 'lucide-react';
 import { getCommandTaskDescription, getCommandTaskTitle } from '@/lib/command-task';
+import { useGlobalActionLock } from '@/components/ui/action-lock-provider';
 
 type HistoryItem =
   | { type: 'user'; text: string }
@@ -36,6 +37,7 @@ function createThreadId() {
 export default function CommandCentreShortcut() {
   const pathname = usePathname();
   const router = useRouter();
+  const { runWithActionLock } = useGlobalActionLock();
   const [isOpen, setIsOpen] = useState(false);
   const [command, setCommand] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -88,12 +90,21 @@ export default function CommandCentreShortcut() {
       throw new Error('Select the matching task from the full Command Centre before editing or deleting it.');
     }
 
-    const res = await fetch('/api/tasks', {
-      method: operation === 'delete' ? 'DELETE' : operation === 'update' ? 'PATCH' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
+    const data = await runWithActionLock(
+      operation === 'delete'
+        ? 'Deleting task...'
+        : operation === 'update'
+          ? 'Updating task...'
+          : 'Creating task...',
+      async () => {
+        const res = await fetch('/api/tasks', {
+          method: operation === 'delete' ? 'DELETE' : operation === 'update' ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        return res.json();
+      }
+    );
 
     if (!data.success) {
       throw new Error(data.error || 'Failed to save the task.');
@@ -124,16 +135,18 @@ export default function CommandCentreShortcut() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/command', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          command: trimmed,
-          recentConversation,
-          threadId,
-        }),
+      const data = await runWithActionLock('Processing command...', async () => {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command: trimmed,
+            recentConversation,
+            threadId,
+          }),
+        });
+        return res.json();
       });
-      const data = await res.json();
 
       const assistantText =
         data?.parsed?.assistantMessage ||

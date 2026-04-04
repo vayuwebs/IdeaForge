@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createTeam } from '../../actions'
 import { safeSelectList } from '@/lib/supabase-schema'
+import SubmitButton from '@/components/ui/submit-button'
 
 export default async function NewTeamPage() {
   const supabase = createClient()
@@ -76,9 +77,12 @@ export default async function NewTeamPage() {
           <Link href="/management/staff" className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
             Cancel
           </Link>
-          <button type="submit" disabled={staff.length === 0} className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-50">
-            Save Team
-          </button>
+          <SubmitButton
+            label="Save Team"
+            pendingLabel="Saving..."
+            disabled={staff.length === 0}
+            className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-50"
+          />
         </div>
       </form>
     </div>

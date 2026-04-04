@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import SubmitButton from '@/components/ui/submit-button'
+import { getUniqueNoteFolders, normalizeNoteFolder } from '@/lib/note-folders'
+import { getReturnToPath } from '@/lib/return-to'
 import { deleteNote, updateNote } from './actions'
 
 export default async function NoteDetailPage({
@@ -9,7 +12,7 @@ export default async function NoteDetailPage({
   searchParams,
 }: {
   params: { id: string }
-  searchParams?: { saved?: string; error?: string }
+  searchParams?: { error?: string; returnTo?: string }
 }) {
   const supabase = createClient()
   const {
@@ -35,12 +38,25 @@ export default async function NoteDetailPage({
     notFound()
   }
 
+  const { data: noteRows } = await supabase
+    .from('notes')
+    .select('category')
+    .eq('user_id', user.id)
+
+  const folders = getUniqueNoteFolders([
+    'General',
+    ...(noteRows || []).map((row) => row.category),
+    note.category,
+  ])
+  const currentFolder = normalizeNoteFolder(note.category)
+  const returnTo = getReturnToPath(searchParams?.returnTo, '/management/notes')
+
   return (
     <div className="mx-auto min-h-screen max-w-4xl bg-background p-8">
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <Link
-            href="/management/notes"
+            href={returnTo}
             className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[#566166] transition-colors hover:text-[#2a3439]"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Notes
@@ -52,12 +68,6 @@ export default async function NoteDetailPage({
         </div>
       </div>
 
-      {searchParams?.saved === '1' && (
-        <div className="mb-4 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-          Note saved successfully.
-        </div>
-      )}
-
       {searchParams?.error && (
         <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {searchParams.error === 'delete' ? 'Failed to delete note.' : 'Failed to save note.'}
@@ -65,6 +75,7 @@ export default async function NoteDetailPage({
       )}
 
       <form action={updateNote.bind(null, note.id)} className="space-y-5 rounded-[1.5rem] bg-white p-8 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
+        <input type="hidden" name="returnTo" value={returnTo} />
         <div>
           <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="title">Document Title</label>
           <input
@@ -78,14 +89,31 @@ export default async function NoteDetailPage({
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="category">Folder / Category</label>
+          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="existingFolder">Save In Folder</label>
+          <select
+            name="existingFolder"
+            defaultValue={currentFolder}
+            className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+          >
+            {folders.map((folder) => (
+              <option key={folder} value={folder}>
+                {folder}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="newFolder">Or Move To New Folder</label>
           <input
-            name="category"
+            name="newFolder"
             type="text"
-            defaultValue={note.category || 'General'}
             className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             placeholder="e.g. Marketing, Product, Research"
           />
+          <p className="mt-2 text-xs font-medium text-[#566166]">
+            Leave this empty to keep the document in its current folder.
+          </p>
         </div>
 
         <div>
@@ -101,20 +129,21 @@ export default async function NoteDetailPage({
         </div>
 
         <div className="flex justify-between gap-3 pt-4">
-          <button
-            type="submit"
+          <SubmitButton
+            label="Delete"
+            pendingLabel="Deleting..."
             formAction={deleteNote.bind(null, note.id)}
             className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100"
-          >
-            <Trash2 className="w-4 h-4" /> Delete
-          </button>
+          />
           <div className="flex gap-3">
-            <Link href="/management/notes" className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
+            <Link href={returnTo} className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
               Cancel
             </Link>
-            <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-              <Save className="w-4 h-4" /> Save Changes
-            </button>
+            <SubmitButton
+              label="Save Changes"
+              pendingLabel="Saving..."
+              className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a] disabled:cursor-not-allowed disabled:opacity-60"
+            />
           </div>
         </div>
       </form>

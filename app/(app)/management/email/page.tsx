@@ -2,9 +2,11 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { Plus, Search, Inbox, Sparkles, Loader2, UserCircle, FileText, CheckSquare } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import ComposeEmailReferenceCard from '@/components/ui/compose-email-reference-card';
 import ComposeEmailWorkspaceCard, { ComposePerson } from '@/components/ui/compose-email-workspace-card';
+import { useGlobalActionLock } from '@/components/ui/action-lock-provider';
+import { getReturnToPath } from '@/lib/return-to';
 
 type EmailMessage = {
   id: string;
@@ -30,7 +32,9 @@ type SuggestedAction = {
 };
 
 function EmailContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { runWithActionLock } = useGlobalActionLock();
 
   const [loadingInbox, setLoadingInbox] = useState(true);
   const [isDrafting, setIsDrafting] = useState(false);
@@ -59,8 +63,28 @@ function EmailContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const syncedFromQuery = searchParams?.get('synced') === 'true';
+  const returnToPath = getReturnToPath(searchParams?.get('returnTo'), '/management/email');
   const activeEmailData = emails.find((email) => email.id === activeEmail) || null;
   const isSynced = accounts.length > 0 || syncedFromQuery;
+
+  const closeReplyWorkspace = () => {
+    setActiveEmail(null);
+    setDraftText('');
+    setReplySubject('');
+    setSummaryText('');
+    setSuggestedActions([]);
+    setStatusMessage(null);
+    setErrorMessage(null);
+  };
+
+  const closeComposeWorkspace = () => {
+    setComposeOpen(false);
+    setComposeRecipients([]);
+    setComposeSubject('');
+    setComposeBody('');
+    setComposeStatusMessage(null);
+    setComposeErrorMessage(null);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -112,6 +136,23 @@ function EmailContent() {
     window.location.href = '/login';
   };
 
+  const refreshInboxSilently = async () => {
+    try {
+      const res = await fetch('/api/email/messages', { cache: 'no-store' });
+      const data = await res.json();
+      if (!data.success) {
+        return;
+      }
+
+      setEmails(data.emails || []);
+      setAccounts(data.accounts || []);
+      setPeople(data.people || []);
+      setOwnerName(data.ownerName || 'your');
+    } catch (error) {
+      // Keep the current view stable if the silent refresh fails.
+    }
+  };
+
   const getEmailPayload = (email: EmailMessage) => ({
     from: email.from || '',
     subject: email.subject || '',
@@ -147,20 +188,22 @@ function EmailContent() {
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch('/api/email/draft-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: getEmailPayload(email),
-          instruction: 'Draft a concise, context-aware reply to this specific email. Acknowledge the sender and respond directly to the request or update in the message.',
-        })
+      await runWithActionLock('Generating draft...', async () => {
+        const res = await fetch('/api/email/draft-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: getEmailPayload(email),
+            instruction: 'Draft a concise, context-aware reply to this specific email. Acknowledge the sender and respond directly to the request or update in the message.',
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to generate draft.');
+        }
+        setDraftText(data.draft || "Failed to generate draft.");
+        setReplySubject(email.subject ? (/^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`) : 'Quick reply');
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate draft.');
-      }
-      setDraftText(data.draft || "Failed to generate draft.");
-      setReplySubject(email.subject ? (/^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`) : 'Quick reply');
     } catch (e) {
       setErrorMessage(e instanceof Error ? e.message : 'Error generating draft.');
       setDraftText("Error generating draft.");
@@ -175,19 +218,21 @@ function EmailContent() {
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch('/api/email/assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'summary',
-          email: getEmailPayload(email),
-        }),
+      await runWithActionLock('Summarizing email...', async () => {
+        const res = await fetch('/api/email/assist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'summary',
+            email: getEmailPayload(email),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to summarize email.');
+        }
+        setSummaryText(data.text || '');
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to summarize email.');
-      }
-      setSummaryText(data.text || '');
     } catch (error: any) {
       setErrorMessage(error.message || 'Failed to summarize email.');
     } finally {
@@ -202,19 +247,21 @@ function EmailContent() {
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch('/api/email/assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'actions',
-          email: getEmailPayload(email),
-        }),
+      await runWithActionLock('Generating actions...', async () => {
+        const res = await fetch('/api/email/assist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'actions',
+            email: getEmailPayload(email),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to suggest actions.');
+        }
+        setSuggestedActions(Array.isArray(data.actions) ? data.actions : []);
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to suggest actions.');
-      }
-      setSuggestedActions(Array.isArray(data.actions) ? data.actions : []);
     } catch (error: any) {
       setErrorMessage(error.message || 'Failed to suggest actions.');
     } finally {
@@ -227,38 +274,45 @@ function EmailContent() {
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      if (action.type === 'task') {
-        const res = await fetch('/api/tasks', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: action.title,
-            description: action.content,
-            priority: action.priority || 'Medium',
-            status: 'todo',
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Failed to create task.');
+      await runWithActionLock(
+        action.type === 'task' ? 'Creating task...' : 'Saving note...',
+        async () => {
+          if (action.type === 'task') {
+            const res = await fetch('/api/tasks', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title: action.title,
+                description: action.content,
+                priority: action.priority || 'Medium',
+                status: 'todo',
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+              throw new Error(data.error || 'Failed to create task.');
+            }
+            router.push('/management/tasks');
+            router.refresh();
+          } else {
+            const res = await fetch('/api/notes', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title: action.title,
+                content: action.content,
+                category: action.category || 'Email',
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+              throw new Error(data.error || 'Failed to save note.');
+            }
+            router.push('/management/notes');
+            router.refresh();
+          }
         }
-        setStatusMessage(`Task created: ${action.title}`);
-      } else {
-        const res = await fetch('/api/notes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: action.title,
-            content: action.content,
-            category: action.category || 'Email',
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Failed to save note.');
-        }
-        setStatusMessage(`Note saved: ${action.title}`);
-      }
+      );
     } catch (error: any) {
       setErrorMessage(error.message || 'Failed to execute action.');
     } finally {
@@ -273,20 +327,28 @@ function EmailContent() {
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch('/api/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: activeEmailData.from || 'recipient@example.com',
-          subject: replySubject || activeEmailData.subject || 'IdeaForge reply',
-          body: draftText,
-        }),
+      await runWithActionLock('Sending reply...', async () => {
+        const res = await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: activeEmailData.from || 'recipient@example.com',
+            subject: replySubject || activeEmailData.subject || 'IdeaForge reply',
+            body: draftText,
+          }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.error || 'Failed to send email.');
+        }
+        if (returnToPath !== '/management/email') {
+          router.replace(returnToPath);
+          return;
+        }
+
+        await refreshInboxSilently();
+        closeReplyWorkspace();
       });
-      const data = await res.json();
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to send email.');
-      }
-      setStatusMessage(data.mock ? 'Mock reply sent successfully.' : 'Reply sent successfully.');
     } catch (error: any) {
       setErrorMessage(error.message || 'Failed to send email.');
     } finally {
@@ -299,21 +361,23 @@ function EmailContent() {
     setComposeStatusMessage(null);
     setComposeErrorMessage(null);
     try {
-      const res = await fetch('/api/email/compose-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: composeSubject,
-          body: composeBody,
-          prompt,
-          recipients: composeRecipients,
-        }),
+      await runWithActionLock('Writing email...', async () => {
+        const res = await fetch('/api/email/compose-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subject: composeSubject,
+            body: composeBody,
+            prompt,
+            recipients: composeRecipients,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to generate email draft.');
+        }
+        setComposeBody(data.draft || '');
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to generate email draft.');
-      }
-      setComposeBody(data.draft || '');
     } catch (error: any) {
       setComposeErrorMessage(error.message || 'Failed to generate email draft.');
     } finally {
@@ -328,20 +392,28 @@ function EmailContent() {
     setComposeStatusMessage(null);
     setComposeErrorMessage(null);
     try {
-      const res = await fetch('/api/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: composeRecipients.map((recipient) => recipient.email).join(', '),
-          subject: composeSubject,
-          body: composeBody,
-        }),
+      await runWithActionLock('Sending email...', async () => {
+        const res = await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: composeRecipients.map((recipient) => recipient.email).join(', '),
+            subject: composeSubject,
+            body: composeBody,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to send email.');
+        }
+        if (returnToPath !== '/management/email') {
+          router.replace(returnToPath);
+          return;
+        }
+
+        await refreshInboxSilently();
+        closeComposeWorkspace();
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to send email.');
-      }
-      setComposeStatusMessage(data.mock ? 'Mock email sent successfully.' : 'Email sent successfully.');
     } catch (error: any) {
       setComposeErrorMessage(error.message || 'Failed to send email.');
     } finally {
@@ -437,30 +509,37 @@ function EmailContent() {
                   </div>
                 </div>
                 <div className="bg-slate-50 px-5 py-3 border-t border-slate-100 flex flex-wrap justify-end gap-2">
+                  {(() => {
+                    const isCurrentEmail = activeEmail === email.id;
+                    return (
+                      <>
                   <button 
                     onClick={() => handleSummarizeEmail(email)}
                     disabled={isSummarizing}
                     className="text-xs font-bold text-slate-500 flex items-center gap-1.5 hover:text-navy transition-colors disabled:opacity-50"
                   >
-                    <FileText className="w-3.5 h-3.5" />
-                    Summarize
+                    {isSummarizing && isCurrentEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                    {isSummarizing && isCurrentEmail ? 'Summarizing...' : 'Summarize'}
                   </button>
                   <button 
                     onClick={() => handleSuggestActions(email)}
                     disabled={isSuggesting}
                     className="text-xs font-bold text-slate-500 flex items-center gap-1.5 hover:text-navy transition-colors disabled:opacity-50"
                   >
-                    <CheckSquare className="w-3.5 h-3.5" />
-                    Suggest Actions
+                    {isSuggesting && isCurrentEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckSquare className="w-3.5 h-3.5" />}
+                    {isSuggesting && isCurrentEmail ? 'Thinking...' : 'Suggest Actions'}
                   </button>
                   <button 
                     onClick={() => handleAiDraft(email)}
                     disabled={isDrafting}
                     className="text-xs font-bold text-accent flex items-center gap-1.5 hover:text-navy transition-colors disabled:opacity-50"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Auto-Draft Reply
+                    {isDrafting && isCurrentEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {isDrafting && isCurrentEmail ? 'Drafting...' : 'Auto-Draft Reply'}
                   </button>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             ))}
@@ -488,9 +567,7 @@ function EmailContent() {
                 onSubjectChange={setComposeSubject}
                 onBodyChange={setComposeBody}
                 onClose={() => {
-                  setComposeOpen(false);
-                  setComposeStatusMessage(null);
-                  setComposeErrorMessage(null);
+                  closeComposeWorkspace();
                 }}
                 onDiscard={() => {
                   setComposeRecipients([]);
@@ -524,9 +601,7 @@ function EmailContent() {
                   onDraftChange={setDraftText}
                   onSubjectChange={setReplySubject}
                   onClose={() => {
-                    setActiveEmail(null);
-                    setStatusMessage(null);
-                    setErrorMessage(null);
+                    closeReplyWorkspace();
                   }}
                   onDiscard={() => {
                     setDraftText('');

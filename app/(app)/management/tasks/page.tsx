@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { getAccessContext } from '@/lib/access';
 import { syncUserWorkspaceAccess } from '@/lib/invitations';
 import { canDeleteTask, canUpdateTask, getVisibleTasks } from '@/lib/task-access';
+import { withReturnTo } from '@/lib/return-to';
 
 export default async function TasksPage() {
   const supabase = createClient();
@@ -84,7 +85,7 @@ export default async function TasksPage() {
           </p>
         </div>
         {access.canAssignTasks && (
-          <Link href="/management/tasks/new" className="inline-flex w-full items-center justify-center gap-2 self-start rounded-xl bg-[#455f87] px-4 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a] sm:w-auto lg:self-auto">
+          <Link href={withReturnTo('/management/tasks/new', '/management/tasks')} className="inline-flex w-full items-center justify-center gap-2 self-start rounded-xl bg-[#455f87] px-4 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a] sm:w-auto lg:self-auto">
             <Plus className="h-4 w-4" /> New Task
           </Link>
         )}

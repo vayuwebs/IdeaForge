@@ -24,6 +24,7 @@ export default function ManagementPage() {
     status: 'idle',
     message: '',
   });
+  const [activeExecution, setActiveExecution] = useState<'email' | 'meeting' | 'task' | 'note' | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadCommandHistory = async () => {
@@ -298,6 +299,7 @@ export default function ManagementPage() {
     }
 
     if (parsed.intent === 'EMAIL') {
+      const isExecutingEmail = activeExecution === 'email';
       const similarRecipients = Array.isArray(parsed.data.similarRecipients) ? parsed.data.similarRecipients : [];
 
       return (
@@ -399,9 +401,11 @@ export default function ManagementPage() {
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button
               onClick={() => executeEmail(parsed)}
-              className="text-xs font-bold bg-accent text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+              disabled={isExecutingEmail}
+              className="inline-flex items-center gap-2 text-xs font-bold bg-accent text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Send Now
+              {isExecutingEmail ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {isExecutingEmail ? 'Sending...' : 'Send Now'}
             </button>
           </div>
         </div>
@@ -409,6 +413,7 @@ export default function ManagementPage() {
     }
     
     if (parsed.intent === 'MEETING') {
+      const isExecutingMeeting = activeExecution === 'meeting';
       return (
         <div className="mt-4 bg-white border border-green-200 rounded-xl overflow-hidden shadow-sm w-full max-w-sm">
           <div className="bg-green-50 px-4 py-2 border-b border-green-100 flex items-center gap-2">
@@ -487,9 +492,11 @@ export default function ManagementPage() {
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button
               onClick={() => executeMeeting(parsed)}
-              className="text-xs font-bold bg-success text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+              disabled={isExecutingMeeting}
+              className="inline-flex items-center gap-2 text-xs font-bold bg-success text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Confirm Event
+              {isExecutingMeeting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {isExecutingMeeting ? 'Creating...' : 'Confirm Event'}
             </button>
           </div>
         </div>
@@ -497,6 +504,7 @@ export default function ManagementPage() {
     }
 
     if (parsed.intent === 'TASK') {
+      const isExecutingTask = activeExecution === 'task';
       const actionLabel =
         parsed.data.operation === 'delete'
           ? 'Delete Task'
@@ -626,9 +634,11 @@ export default function ManagementPage() {
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button
               onClick={() => executeTask(parsed)}
-              className="text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+              disabled={isExecutingTask}
+              className="inline-flex items-center gap-2 text-xs font-bold bg-navy text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {actionLabel}
+              {isExecutingTask ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {isExecutingTask ? 'Working...' : actionLabel}
             </button>
           </div>
         </div>
@@ -636,6 +646,7 @@ export default function ManagementPage() {
     }
 
     if (parsed.intent === 'NOTE') {
+      const isExecutingNote = activeExecution === 'note';
       const actionLabel =
         parsed.data.operation === 'delete'
           ? 'Delete Note'
@@ -745,9 +756,11 @@ export default function ManagementPage() {
           <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
             <button
               onClick={() => executeNote(parsed)}
-              className="text-xs font-bold bg-indigo-600 text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90"
+              disabled={isExecutingNote}
+              className="inline-flex items-center gap-2 text-xs font-bold bg-indigo-600 text-white px-4 py-1.5 rounded-lg shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {actionLabel}
+              {isExecutingNote ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {isExecutingNote ? 'Working...' : actionLabel}
             </button>
           </div>
         </div>
@@ -782,6 +795,7 @@ export default function ManagementPage() {
     }
 
     setActionState({ status: 'working', message: 'Sending email...' });
+    setActiveExecution('email');
     try {
       const res = await fetch('/api/email/send', {
         method: 'POST',
@@ -804,11 +818,14 @@ export default function ManagementPage() {
       const errorMessage = error.message || 'Failed to send email.';
       setActionState({ status: 'error', message: errorMessage });
       pushAssistantFollowUp(buildActionFollowUp(parsed, 'error', errorMessage));
+    } finally {
+      setActiveExecution(null);
     }
   };
 
   const executeMeeting = async (parsed: any) => {
     setActionState({ status: 'working', message: 'Creating calendar event...' });
+    setActiveExecution('meeting');
     try {
       const startsAt = parsed.data.startsAt || new Date(Date.now() + 60 * 60 * 1000).toISOString();
       const endsAt =
@@ -833,6 +850,8 @@ export default function ManagementPage() {
       const errorMessage = error.message || 'Failed to create event.';
       setActionState({ status: 'error', message: errorMessage });
       pushAssistantFollowUp(buildActionFollowUp(parsed, 'error', errorMessage));
+    } finally {
+      setActiveExecution(null);
     }
   };
 
@@ -844,6 +863,7 @@ export default function ManagementPage() {
       'Creating task...';
 
     setActionState({ status: 'working', message: verb });
+    setActiveExecution('task');
     try {
       const normalizedTitle = getCommandTaskTitle(parsed);
       const body = {
@@ -890,6 +910,8 @@ export default function ManagementPage() {
         message: errorMessage,
       });
       pushAssistantFollowUp(buildActionFollowUp(parsed, 'error', errorMessage));
+    } finally {
+      setActiveExecution(null);
     }
   };
 
@@ -899,6 +921,7 @@ export default function ManagementPage() {
       status: 'working',
       message: operation === 'delete' ? 'Deleting note...' : 'Saving note...',
     });
+    setActiveExecution('note');
 
     try {
       const selectedNoteId = parsed.data.selectedNoteId || null;
@@ -962,6 +985,8 @@ export default function ManagementPage() {
         message: errorMessage,
       });
       pushAssistantFollowUp(buildActionFollowUp(parsed, 'error', errorMessage));
+    } finally {
+      setActiveExecution(null);
     }
   };
 
@@ -1087,9 +1112,9 @@ export default function ManagementPage() {
             <button 
               type="submit" 
               disabled={isLoading || !command.trim()}
-              className="m-1 shrink-0 rounded-xl bg-[#455f87] p-3 text-white shadow-sm transition-all hover:bg-[#39537a] active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+              className="m-1 inline-flex shrink-0 items-center justify-center rounded-xl bg-[#455f87] p-3 text-white shadow-sm transition-all hover:bg-[#39537a] active:scale-95 disabled:opacity-50 disabled:active:scale-100"
             >
-              <Send className="w-4 h-4" />
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
           </form>
           <div className="text-center mt-3">
