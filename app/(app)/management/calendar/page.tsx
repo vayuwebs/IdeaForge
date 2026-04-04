@@ -12,6 +12,8 @@ type CalendarEvent = {
   end?: { dateTime?: string; date?: string };
 };
 
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function CalendarPage() {
   const [agendaLoading, setAgendaLoading] = useState(false);
   const [prepLoading, setPrepLoading] = useState(false);
   const [prepBrief, setPrepBrief] = useState<string>('');
-  
+
   const [newEvent, setNewEvent] = useState({
     summary: '',
     description: '',
@@ -58,13 +60,25 @@ export default function CalendarPage() {
     fetchEvents();
   }, [fetchEvents]);
 
-  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+  const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+  const daysInMonth = monthEnd.getDate();
   const monthLabel = currentMonth.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  const startOffset = (monthStart.getDay() + 6) % 7;
+  const endOffset = 6 - ((monthEnd.getDay() + 6) % 7);
+  const calendarCellCount = daysInMonth + startOffset + endOffset;
+  const calendarStart = new Date(monthStart);
+  calendarStart.setDate(monthStart.getDate() - startOffset);
 
   const getEventDate = (event: CalendarEvent) => {
     const value = event.start?.dateTime || event.start?.date;
     return value ? new Date(value) : null;
   };
+
+  const isSameDay = (left: Date, right: Date) =>
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate();
 
   const formatEventDateTime = (event?: CalendarEvent | null) => {
     const value = event?.start?.dateTime || event?.start?.date;
@@ -106,6 +120,22 @@ export default function CalendarPage() {
   const busiestDay = Array.from(busyDays.entries()).sort((a, b) => b[1] - a[1])[0];
   const meetingCount = events.length;
   const meetLinksCount = events.filter((event) => Boolean(event.hangoutLink)).length;
+  const now = new Date();
+  const calendarDays = Array.from({ length: calendarCellCount }, (_, index) => {
+    const date = new Date(calendarStart);
+    date.setDate(calendarStart.getDate() + index);
+    const dayEvents = events.filter((event) => {
+      const eventDate = getEventDate(event);
+      return eventDate ? isSameDay(eventDate, date) : false;
+    });
+
+    return {
+      date,
+      isCurrentMonth: date.getMonth() === currentMonth.getMonth(),
+      isToday: isSameDay(date, now),
+      dayEvents,
+    };
+  });
 
   const getDefaultStartValue = () => {
     const base = new Date();
@@ -253,32 +283,13 @@ export default function CalendarPage() {
           <h1 className="text-2xl font-extrabold text-navy tracking-tight">Calendar & Meet</h1>
           <p className="text-sm text-slate-500 mt-1 font-medium">Manage your schedule, upcoming meetings, and prep flow from one calmer planning surface.</p>
         </div>
-        <button 
+        <button
           onClick={openCreateModal}
           className="bg-accent text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm shadow-accent/20 hover:opacity-90 active:scale-95 transition-all"
         >
           <Plus className="w-4 h-4" /> New Meeting
         </button>
       </header>
-
-      <div className="flex items-center gap-4 mb-6 relative z-0">
-        <h2 className="text-xl font-bold text-navy">{monthLabel}</h2>
-        <div className="flex gap-1">
-          <button
-            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
-            className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
-            className="p-1.5 border border-slate-200 rounded text-slate-500 hover:bg-slate-50 transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-        {loading && <Loader2 className="w-4 h-4 animate-spin text-accent ml-2" />}
-      </div>
 
       {errorMessage && (
         <div className="mb-6 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
@@ -328,7 +339,7 @@ export default function CalendarPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Busiest Day</p>
               <p className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#2a3439]">
-                {busiestDay ? busiestDay[0] : '—'}
+                {busiestDay ? busiestDay[0] : '--'}
               </p>
             </div>
             <div className="rounded-2xl bg-[#edf2f7] p-3 text-[#455f87]">
@@ -338,62 +349,130 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-8 items-start">
-        <div className="grid grid-cols-7 gap-4">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-            <div key={day} className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest">{day}</div>
-          ))}
-          {[...Array(daysInMonth)].map((_, i) => {
-            const dayNum = i + 1;
-            const dayEvents = events.filter((event) => {
-              const date = getEventDate(event);
-              return (
-                date &&
-                date.getFullYear() === currentMonth.getFullYear() &&
-                date.getMonth() === currentMonth.getMonth() &&
-                date.getDate() === dayNum
-              );
-            });
-            
-            const isBusyDay = dayEvents.length > 0;
-
-            return (
-              <div key={i} className={`min-h-[120px] rounded-xl border p-2 shadow-sm transition-colors relative z-0 ${isBusyDay ? 'bg-[#fbfaf7] border-[#d8e0e6]' : 'bg-white border-slate-100 hover:border-slate-200'}`}>
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="text-right text-xs font-bold text-slate-400">{dayNum}</div>
-                  {isBusyDay ? (
-                    <span className="rounded-full bg-[#edf2f7] px-2 py-0.5 text-[10px] font-semibold text-[#566166]">
-                      {dayEvents.length}
-                    </span>
-                  ) : null}
-                </div>
-                
-                {dayEvents.map((evt, idx) => (
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
+        <section className="overflow-hidden rounded-[2rem] border border-[#d9e2ea] bg-[linear-gradient(180deg,#fdfefe_0%,#f4f8fb_100%)] text-slate-900 shadow-[0_26px_80px_rgba(15,23,42,0.08)]">
+          <div className="border-b border-[#e6edf3] bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.14),transparent_28%),radial-gradient(circle_at_top_right,rgba(186,230,253,0.08),transparent_45%),linear-gradient(180deg,#ffffff_0%,#eff6ff_100%)] px-6 py-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <h2 className="text-2xl font-semibold tracking-tight text-[#22313f]">{monthLabel}</h2>
+                <div className="flex items-center gap-1">
                   <button
-                    key={idx}
-                    onClick={() => {
-                      setSelectedEvent(evt);
-                      setPrepBrief('');
-                    }}
-                    className="w-full bg-blue-50/80 text-accent text-xs p-2 rounded-md font-medium border border-blue-100/50 mb-1.5 hover:bg-blue-100 hover:border-blue-200 transition-colors cursor-pointer group text-left"
+                    onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+                    className="rounded-full border border-[#d7e1e8] bg-white p-2 text-[#6b7a88] transition-colors hover:bg-[#eef4f8] hover:text-[#22313f]"
                   >
-                    <div className="flex items-center gap-1 font-bold mb-0.5 truncate">
-                      {evt.hangoutLink && <Video className="w-3 h-3 shrink-0" />}
-                      <span className="truncate">{evt.summary}</span>
-                    </div>
-                    {evt.hangoutLink && (
-                      <span className="text-[10px] text-blue-500 block truncate mt-1">
-                        Join Meet
-                      </span>
-                    )}
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                ))}
+                  <button
+                    onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+                    className="rounded-full border border-[#d7e1e8] bg-white p-2 text-[#6b7a88] transition-colors hover:bg-[#eef4f8] hover:text-[#22313f]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+                {loading && <Loader2 className="h-4 w-4 animate-spin text-[#455f87]" />}
               </div>
-            );
-          })}
-        </div>
 
-        <aside className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sticky top-8">
+              <button
+                onClick={openCreateModal}
+                className="inline-flex h-11 w-11 items-center justify-center self-start rounded-full bg-[#455f87] text-black shadow-[0_0_20px_rgba(0,0,0,0.25)] transition-transform hover:scale-105 active:scale-95 sm:self-auto"
+              >
+                <Plus className="h-5 w-5 text-white" />
+              </button>
+            </div>
+          </div>
+
+          <div className="px-6 py-6">
+            <div className="mb-4 grid grid-cols-7 gap-3">
+              {WEEKDAYS.map((day) => (
+                <div
+                  key={day}
+                  className="rounded-full border border-[#e1e8ee] bg-white py-2 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#748290]"
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-3">
+              {calendarDays.map(({ date, isCurrentMonth, isToday, dayEvents }) => {
+                const isBusyDay = dayEvents.length > 0;
+
+                return (
+                  <div
+                    key={date.toISOString()}
+                    className={`min-h-[120px] rounded-2xl border p-3 transition-colors  ${isBusyDay
+                      ? 'border-[#dbe7f0] bg-[#f8fbfd] shadow-[inset_0_0_0_1px_rgba(59,130,246,0.12)]'
+                      : 'border-[#e2e9ef] bg-white hover:bg-[#f8fbfd]'
+                      } ${!isCurrentMonth ? 'opacity-45' : ''}`}
+                  >
+                    <div className="mb-3 flex items-start justify-between">
+                      <div
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl text-sm font-semibold ${isToday
+                          ? 'bg-[#455f87] text-white'
+                          : isBusyDay
+                            ? 'bg-[#e6edf3] text-[#455f87]'
+                            : 'text-[#5f6d79]'
+                          }`}
+                      >
+                        {date.getDate()}
+                      </div>
+                      {isBusyDay ? (
+                        <span className="rounded-full bg-[#f6c945] px-2 py-0.5 text-[10px] font-bold text-black">
+                          {dayEvents.length}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="space-y-2">
+                      {dayEvents.slice(0, 2).map((evt) => (
+                        <button
+                          key={evt.id}
+                          onClick={() => {
+                            setSelectedEvent(evt);
+                            setPrepBrief('');
+                          }}
+                          className="w-full rounded-2xl border border-[#e5ebf1] bg-[#f9fbfd] px-2.5 py-2 text-left text-[11px] font-medium text-[#4c5b68] transition-colors hover:border-[#455f87]/35 hover:bg-[#fff4ee]"
+                        >
+                          <div className="flex items-center gap-1.5 truncate font-semibold text-[#22313f]">
+                            {evt.hangoutLink ? <Video className="h-3 w-3 shrink-0 text-[#455f87]" /> : <span className="h-2 w-2 shrink-0 rounded-full bg-[#a855f7]" />}
+                            <span className="truncate">{evt.summary || 'Untitled meeting'}</span>
+                          </div>
+                          <div className="mt-1 truncate text-[10px] uppercase tracking-[0.18em] text-[#8693a0]">
+                            {formatEventDateTime(evt)}
+                          </div>
+                        </button>
+                      ))}
+
+                      {dayEvents.length > 2 ? (
+                        <div className="px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8d99a5]">
+                          +{dayEvents.length - 2} more
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 border-t border-[#e3ebf1] pt-5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8a97a3] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-5">
+                <span className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#a855f7]" />
+                  Meetings
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#f6c945]" />
+                  Busy days
+                </span>
+              </div>
+              <div className="text-[#7d8a96]">
+                {meetingCount} meetings this month
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside className="sticky top-8 rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
           {upcomingEvents.length > 0 && (
             <div className="mb-6 rounded-2xl bg-[#fbfaf7] p-4 ring-1 ring-[rgba(169,180,185,0.1)]">
               <div className="flex items-center gap-2 mb-3">
@@ -478,21 +557,21 @@ export default function CalendarPage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Meeting Title</label>
-                <input 
+                <input
                   autoFocus
-                  type="text" 
+                  type="text"
                   placeholder="e.g. Founder Sync"
                   value={newEvent.summary}
-                  onChange={(e) => setNewEvent({...newEvent, summary: e.target.value})}
+                  onChange={(e) => setNewEvent({ ...newEvent, summary: e.target.value })}
                   className="w-full rounded-2xl bg-[#f0f4f7] p-3 text-sm outline-none transition-all focus:ring-2 focus:ring-[#455f87]/15"
                 />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Description</label>
-                <textarea 
+                <textarea
                   placeholder="Notes for the agenda..."
                   value={newEvent.description}
-                  onChange={(e) => setNewEvent({...newEvent, description: e.target.value})}
+                  onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
                   className="w-full h-24 resize-none rounded-2xl bg-[#f0f4f7] p-3 text-sm outline-none transition-all focus:ring-2 focus:ring-[#455f87]/15"
                 />
                 <button
@@ -525,13 +604,13 @@ export default function CalendarPage() {
               </div>
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-              <button 
+              <button
                 onClick={() => setShowModal(false)}
                 className="px-4 py-2 text-sm font-bold text-slate-500 hover:text-navy transition-colors"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 onClick={handleCreate}
                 disabled={creating || !newEvent.summary || !newEvent.start || !newEvent.end}
                 className="px-6 py-2 bg-accent text-white rounded-lg text-sm font-bold flex items-center gap-2 shadow-sm hover:opacity-90 transition-all disabled:opacity-50"

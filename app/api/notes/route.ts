@@ -1,12 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
-import { getGoogleTokens, getPrimaryGoogleAccount } from '@/lib/google-account';
-import { createKeepNote } from '@/lib/google-keep';
-import { getWorkspaceKeepTokensForUser } from '@/lib/google-workspace-keep';
-import { chooseGoogleKeepTokens } from '@/lib/google-token-scopes';
-import { encodeKeepCategory } from '@/lib/note-category';
 import { invalidateCachePrefix } from '@/lib/cache';
 import { startTimer } from '@/lib/perf';
 
@@ -59,42 +53,6 @@ export async function POST(request: Request) {
 
     if (error) {
       throw new Error(error.message);
-    }
-
-    try {
-      const primaryAccount = await getPrimaryGoogleAccount(supabase, user);
-      const sessionTokens = await getGoogleTokensFromSupabaseSession(supabase);
-      const workspaceTokens = await getWorkspaceKeepTokensForUser(user.email);
-      const { activeTokens } = await chooseGoogleKeepTokens([
-        { tokens: workspaceTokens, source: 'workspace_service_account' },
-        { tokens: getGoogleTokens(primaryAccount), source: 'stored_account' },
-        { tokens: sessionTokens, source: 'session' },
-      ]);
-
-      if (activeTokens) {
-        const keepNote = await createKeepNote(activeTokens, {
-          title: titleValue,
-          text: contentValue,
-        });
-
-        const { data: syncedNote, error: syncUpdateError } = await supabase
-          .from('notes')
-          .update({ category: encodeKeepCategory(categoryValue, keepNote.name) })
-          .eq('user_id', user.id)
-          .eq('id', data.id)
-          .select('*')
-          .single();
-
-        if (syncUpdateError) {
-          throw syncUpdateError;
-        }
-
-        if (syncedNote) {
-          Object.assign(data, syncedNote);
-        }
-      }
-    } catch (syncError) {
-      console.error('Google Keep note create sync failed:', syncError);
     }
 
     invalidateCachePrefix(`notes:${user.id}`);

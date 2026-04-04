@@ -2,7 +2,6 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
-  Bell,
   Box,
   Building2,
   Calendar,
@@ -10,14 +9,12 @@ import {
   CheckSquare,
   Lightbulb,
   Rocket,
-  Search,
   Shield,
   ShieldAlert,
   Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import ProfileDropdown from '@/components/layout/ProfileDropdown';
 import { createClient } from '@/lib/supabase/server';
 import { getAccessContext } from '@/lib/access';
 import { getUserDisplayName } from '@/lib/profiles';
@@ -275,39 +272,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24 text-slate-900 md:pb-12">
-      <header className="sticky top-0 z-40 flex w-full items-center justify-between bg-[rgba(247,249,251,0.82)] px-8 py-4 backdrop-blur-xl">
-        <div className="flex flex-1 items-center gap-4">
-          <div className="relative w-full max-w-md text-slate-400 focus-within:text-secondary">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
-            <input
-              className="w-full rounded-full bg-[#f0f4f7] py-2 pl-10 pr-4 text-sm text-slate-900 transition-all focus:border-transparent focus:ring-2 focus:ring-[#455f87]/15"
-              placeholder="Search teams, tasks, ideas, or members..."
-              type="text"
-            />
-          </div>
-        </div>
-        <div className="flex items-center gap-6">
-          <nav className="hidden items-center gap-6 text-sm font-medium tracking-tight lg:flex">
-            <a className="border-b-2 border-[#455f87] py-1 font-semibold text-[#455f87]" href="#">Dashboard</a>
-            <Link className="py-1 text-slate-500 transition-all hover:text-navy" href="/management/teams">
-              Teams
-            </Link>
-            <Link className="py-1 text-slate-500 transition-all hover:text-navy" href="/management">
-              Command Centre
-            </Link>
-          </nav>
-          <div className="flex items-center gap-3 border-l border-slate-200 pl-6">
-            <button className="relative rounded-full p-2 text-slate-500 transition-colors hover:bg-[#f0f4f7]">
-              <Bell className="h-5 w-5" />
-              {(overdueCount > 0 || dueTodayCount > 0) && (
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger"></span>
-              )}
-            </button>
-            <ProfileDropdown />
-          </div>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-7xl px-8 py-8">
         <section className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>

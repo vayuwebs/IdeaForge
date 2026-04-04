@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, Suspense } from 'react';
-import { Plus, Search, Inbox, Sparkles, Send, Loader2, UserCircle, FileText, CheckSquare } from 'lucide-react';
+import { Plus, Search, Inbox, Sparkles, Loader2, UserCircle, FileText, CheckSquare } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import ComposeEmailReferenceCard from '@/components/ui/compose-email-reference-card';
+import ComposeEmailWorkspaceCard, { ComposePerson } from '@/components/ui/compose-email-workspace-card';
 
 type EmailMessage = {
   id: string;
@@ -34,10 +36,20 @@ function EmailContent() {
   const [isDrafting, setIsDrafting] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [draftText, setDraftText] = useState("");
+  const [replySubject, setReplySubject] = useState("");
   const [emails, setEmails] = useState<EmailMessage[]>([]);
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
+  const [people, setPeople] = useState<ComposePerson[]>([]);
   const [ownerName, setOwnerName] = useState('your');
   const [activeEmail, setActiveEmail] = useState<string | null>(null);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeRecipients, setComposeRecipients] = useState<ComposePerson[]>([]);
+  const [composeSubject, setComposeSubject] = useState('');
+  const [composeBody, setComposeBody] = useState('');
+  const [isComposeSending, setIsComposeSending] = useState(false);
+  const [isComposeAiWriting, setIsComposeAiWriting] = useState(false);
+  const [composeStatusMessage, setComposeStatusMessage] = useState<string | null>(null);
+  const [composeErrorMessage, setComposeErrorMessage] = useState<string | null>(null);
   const [summaryText, setSummaryText] = useState('');
   const [suggestedActions, setSuggestedActions] = useState<SuggestedAction[]>([]);
   const [isSummarizing, setIsSummarizing] = useState(false);
@@ -64,6 +76,7 @@ function EmailContent() {
           if (data.success) {
             setEmails(data.emails || []);
             setAccounts(data.accounts || []);
+            setPeople(data.people || []);
             setOwnerName(data.ownerName || 'your');
           } else {
             setErrorMessage(data.error || 'Failed to load email inbox.');
@@ -86,6 +99,15 @@ function EmailContent() {
     };
   }, [syncedFromQuery]);
 
+  useEffect(() => {
+    if (searchParams?.get('compose') === 'true') {
+      setActiveEmail(null);
+      setComposeOpen(true);
+      setComposeStatusMessage(null);
+      setComposeErrorMessage(null);
+    }
+  }, [searchParams]);
+
   const handleConnect = () => {
     window.location.href = '/login';
   };
@@ -98,12 +120,24 @@ function EmailContent() {
   });
 
   const handleSelectEmail = (email: EmailMessage) => {
+    setComposeOpen(false);
     setActiveEmail(email.id);
     setSummaryText('');
     setSuggestedActions([]);
     setDraftText('');
+    setReplySubject(email.subject ? (/^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`) : 'Quick reply');
     setStatusMessage(null);
     setErrorMessage(null);
+  };
+
+  const openCompose = () => {
+    setActiveEmail(null);
+    setComposeOpen(true);
+    setComposeRecipients([]);
+    setComposeSubject('');
+    setComposeBody('');
+    setComposeStatusMessage(null);
+    setComposeErrorMessage(null);
   };
 
   const handleAiDraft = async (email: EmailMessage) => {
@@ -126,6 +160,7 @@ function EmailContent() {
         throw new Error(data.error || 'Failed to generate draft.');
       }
       setDraftText(data.draft || "Failed to generate draft.");
+      setReplySubject(email.subject ? (/^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`) : 'Quick reply');
     } catch (e) {
       setErrorMessage(e instanceof Error ? e.message : 'Error generating draft.');
       setDraftText("Error generating draft.");
@@ -243,7 +278,7 @@ function EmailContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: activeEmailData.from || 'recipient@example.com',
-          subject: activeEmailData.subject || 'IdeaForge reply',
+          subject: replySubject || activeEmailData.subject || 'IdeaForge reply',
           body: draftText,
         }),
       });
@@ -259,10 +294,68 @@ function EmailContent() {
     }
   };
 
+  const handleComposeAiWrite = async (prompt: string) => {
+    setIsComposeAiWriting(true);
+    setComposeStatusMessage(null);
+    setComposeErrorMessage(null);
+    try {
+      const res = await fetch('/api/email/compose-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: composeSubject,
+          body: composeBody,
+          prompt,
+          recipients: composeRecipients,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to generate email draft.');
+      }
+      setComposeBody(data.draft || '');
+    } catch (error: any) {
+      setComposeErrorMessage(error.message || 'Failed to generate email draft.');
+    } finally {
+      setIsComposeAiWriting(false);
+    }
+  };
+
+  const handleSendCompose = async () => {
+    if (composeRecipients.length === 0 || !composeSubject.trim() || !composeBody.trim()) return;
+
+    setIsComposeSending(true);
+    setComposeStatusMessage(null);
+    setComposeErrorMessage(null);
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: composeRecipients.map((recipient) => recipient.email).join(', '),
+          subject: composeSubject,
+          body: composeBody,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to send email.');
+      }
+      setComposeStatusMessage(data.mock ? 'Mock email sent successfully.' : 'Email sent successfully.');
+    } catch (error: any) {
+      setComposeErrorMessage(error.message || 'Failed to send email.');
+    } finally {
+      setIsComposeSending(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-bg text-slate-900 flex flex-col md:flex-row">
-      <div className="w-full md:w-72 bg-white border-r border-slate-200 h-screen sticky top-0 px-4 py-6 hidden md:flex flex-col">
-        <button className="w-full bg-accent text-white font-medium rounded-lg py-2.5 flex items-center justify-center gap-2 mb-8 shadow-sm hover:opacity-90 transition-all">
+        <div className="w-full md:w-72 bg-white border-r border-slate-200 h-screen sticky top-0 px-4 py-6 hidden md:flex flex-col">
+        <button
+          onClick={openCompose}
+          className="w-full bg-accent text-white font-medium rounded-lg py-2.5 flex items-center justify-center gap-2 mb-8 shadow-sm hover:opacity-90 transition-all"
+        >
           <Plus className="w-4 h-4" /> Compose
         </button>
         
@@ -380,117 +473,73 @@ function EmailContent() {
           </div>
 
           <div>
-            {activeEmail && (
-              <div className="bg-white rounded-xl shadow-lg border border-accent/20 overflow-hidden sticky top-8 animate-in slide-in-from-bottom-4">
-                <div className="bg-navy px-5 py-3 flex items-center gap-2 text-white">
-                  <Sparkles className="w-4 h-4 text-blue-300" />
-                  <span className="text-sm font-bold tracking-widest uppercase">Email Intelligence</span>
-                </div>
-                <div className="p-5">
-                  {activeEmailData && (
-                    <div className="mb-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
-                      <div className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Selected Email</div>
-                      <div className="text-sm font-bold text-navy">{activeEmailData.subject || '(No subject)'}</div>
-                      <div className="text-xs text-slate-500 mt-1">{activeEmailData.from || 'Unknown sender'}{activeEmailData.date ? ` • ${activeEmailData.date}` : ''}</div>
-                      <p className="text-sm text-slate-600 leading-relaxed mt-3">{activeEmailData.snippet || 'No preview available.'}</p>
-                    </div>
-                  )}
+            {composeOpen && (
+              <ComposeEmailWorkspaceCard
+                accounts={accounts}
+                people={people}
+                selectedRecipients={composeRecipients}
+                subject={composeSubject}
+                body={composeBody}
+                statusMessage={composeStatusMessage}
+                errorMessage={composeErrorMessage}
+                isSending={isComposeSending}
+                isAiWriting={isComposeAiWriting}
+                onRecipientsChange={setComposeRecipients}
+                onSubjectChange={setComposeSubject}
+                onBodyChange={setComposeBody}
+                onClose={() => {
+                  setComposeOpen(false);
+                  setComposeStatusMessage(null);
+                  setComposeErrorMessage(null);
+                }}
+                onDiscard={() => {
+                  setComposeRecipients([]);
+                  setComposeSubject('');
+                  setComposeBody('');
+                  setComposeStatusMessage(null);
+                  setComposeErrorMessage(null);
+                }}
+                onSend={handleSendCompose}
+                onAiWrite={handleComposeAiWrite}
+              />
+            )}
 
-                  {isDrafting ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                      <Loader2 className="w-8 h-8 animate-spin mb-4 text-accent" />
-                      <p className="text-sm font-medium">Channeling {ownerName}&apos;s executive tone...</p>
-                    </div>
-                  ) : (
-                    <div>
-                      {statusMessage && (
-                        <div className="mb-4 rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-                          {statusMessage}
-                        </div>
-                      )}
-                      {errorMessage && (
-                        <div className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                          {errorMessage}
-                        </div>
-                      )}
-                      <div className="mb-5">
-                        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">AI Summary</div>
-                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700 min-h-[90px]">
-                          {isSummarizing ? (
-                            <div className="flex items-center gap-2 text-slate-500">
-                              <Loader2 className="w-4 h-4 animate-spin text-accent" />
-                              Summarizing email...
-                            </div>
-                          ) : (
-                            summaryText || 'Generate a summary to capture the likely ask, update, or decision point.'
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mb-5">
-                        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Suggested Actions</div>
-                        <div className="space-y-3">
-                          {isSuggesting ? (
-                            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-500 flex items-center gap-2">
-                              <Loader2 className="w-4 h-4 animate-spin text-accent" />
-                              Suggesting next actions...
-                            </div>
-                          ) : suggestedActions.length > 0 ? (
-                            suggestedActions.map((action) => (
-                              <div key={`${action.type}-${action.title}`} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                                <div className="flex items-center justify-between gap-4">
-                                  <div>
-                                    <div className="text-sm font-bold text-navy">{action.title}</div>
-                                    <div className="text-xs text-slate-500 mt-1 uppercase tracking-widest">{action.type === 'task' ? 'Task' : 'Note'}</div>
-                                  </div>
-                                  <button
-                                    onClick={() => executeSuggestedAction(action)}
-                                    disabled={executingActionTitle === action.title}
-                                    className="shrink-0 px-3 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
-                                  >
-                                    {executingActionTitle === action.title ? 'Working...' : action.type === 'task' ? 'Create Task' : 'Save Note'}
-                                  </button>
-                                </div>
-                                <p className="text-sm text-slate-600 leading-relaxed mt-3">{action.content}</p>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700">
-                              Generate suggested actions to turn this email into useful follow-up work.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">AI Reply Draft</div>
-                      <textarea 
-                        className="w-full min-h-[150px] p-4 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
-                        value={draftText}
-                        onChange={(e) => setDraftText(e.target.value)}
-                      />
-                      <div className="mt-4 flex justify-end gap-3">
-                        <button
-                          onClick={() => {
-                            setDraftText('');
-                            setStatusMessage(null);
-                            setErrorMessage(null);
-                          }}
-                          className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-navy transition-colors"
-                        >
-                          Discard
-                        </button>
-                        <button
-                          onClick={handleSendReply}
-                          disabled={isSending || !draftText.trim()}
-                          className="px-6 py-2 bg-accent text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-sm hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-                        >
-                          {isSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Send Reply
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+            {!composeOpen && activeEmail && (
+              activeEmailData && (
+                <ComposeEmailReferenceCard
+                  activeEmail={activeEmailData}
+                  accounts={accounts}
+                  ownerName={ownerName}
+                  draftText={draftText}
+                  replySubject={replySubject}
+                  summaryText={summaryText}
+                  suggestedActions={suggestedActions}
+                  statusMessage={statusMessage}
+                  errorMessage={errorMessage}
+                  isDrafting={isDrafting}
+                  isSummarizing={isSummarizing}
+                  isSuggesting={isSuggesting}
+                  isSending={isSending}
+                  executingActionTitle={executingActionTitle}
+                  onDraftChange={setDraftText}
+                  onSubjectChange={setReplySubject}
+                  onClose={() => {
+                    setActiveEmail(null);
+                    setStatusMessage(null);
+                    setErrorMessage(null);
+                  }}
+                  onDiscard={() => {
+                    setDraftText('');
+                    setStatusMessage(null);
+                    setErrorMessage(null);
+                  }}
+                  onRedraft={() => handleAiDraft(activeEmailData)}
+                  onSummarize={() => handleSummarizeEmail(activeEmailData)}
+                  onSuggestActions={() => handleSuggestActions(activeEmailData)}
+                  onSend={handleSendReply}
+                  onExecuteSuggestedAction={executeSuggestedAction}
+                />
+              )
             )}
           </div>
         </div>

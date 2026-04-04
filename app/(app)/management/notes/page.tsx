@@ -2,26 +2,13 @@ import { Plus, Search, Folder } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import NotesGridClient from '@/components/notes/NotesGridClient';
-import NotesSyncButton from '@/components/notes/NotesSyncButton';
 
 export default async function NotesPage() {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const { data: notesList, error } = await supabase
     .from('notes')
     .select('*')
     .order('created_at', { ascending: false });
-
-  const { data: googleAccounts } = user
-    ? await supabase
-        .from('email_accounts')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('provider', 'google')
-        .limit(1)
-    : { data: [] as { id: string }[] };
 
   if (error) {
     console.error("Failed to load notes", error);
@@ -37,7 +24,6 @@ export default async function NotesPage() {
     ...note,
     display_date: formatter.format(new Date(note.created_at)),
   }));
-  const hasGoogleConnection = Boolean(googleAccounts && googleAccounts.length > 0);
 
   return (
     <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
@@ -46,12 +32,9 @@ export default async function NotesPage() {
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Meeting Notes & Docs</h1>
           <p className="mt-2 text-base font-medium text-[#566166]">Knowledge base, strategy memos, and captured decision context.</p>
         </div>
-        <div className="flex flex-col items-end gap-3">
-          <NotesSyncButton connected={hasGoogleConnection} />
-          <Link href="/management/notes/new" className="flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a]">
-            <Plus className="w-4 h-4" /> New Document
-          </Link>
-        </div>
+        <Link href="/management/notes/new" className="flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a]">
+          <Plus className="w-4 h-4" /> New Document
+        </Link>
       </header>
       
       <div className="mb-8 flex gap-4">
