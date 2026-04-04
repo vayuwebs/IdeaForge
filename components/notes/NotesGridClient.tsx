@@ -2,7 +2,7 @@
 
 import { FileText, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,12 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
   const router = useRouter();
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    notes.slice(0, 12).forEach((note) => {
+      router.prefetch(`/management/notes/${note.id}`);
+    });
+  }, [notes, router]);
 
   const openNote = (id: string) => {
     router.push(`/management/notes/${id}`);
@@ -60,6 +66,7 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
           return (
             <div
               key={note.id}
+              onMouseEnter={() => router.prefetch(`/management/notes/${note.id}`)}
               onClick={() => openNote(note.id)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
