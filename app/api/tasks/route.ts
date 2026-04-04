@@ -10,6 +10,24 @@ import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/work
 import { startTimer } from '@/lib/perf';
 import { invalidateCachePrefix } from '@/lib/cache';
 
+type WorkspaceMemberRecord = {
+  user_id: string;
+  role?: string | null;
+  status?: string | null;
+};
+
+type TeamRecord = {
+  id: string;
+  name?: string | null;
+  workspace_id?: string | null;
+};
+
+type TeamMembershipRecord = {
+  team_id: string;
+  user_id: string;
+  role?: string | null;
+};
+
 async function loadScopedTask(params: {
   admin: any;
   workspaceId: string;
@@ -94,12 +112,12 @@ async function validateAssignment(params: {
   ]);
 
   const visibleMembers = getVisibleWorkspaceMembers({
-    members: workspaceMembers || [],
-    teamMemberships: teamMemberships || [],
+    members: (workspaceMembers || []) as WorkspaceMemberRecord[],
+    teamMemberships: (teamMemberships || []) as TeamMembershipRecord[],
     access,
     userId,
   });
-  const visibleTeams = getVisibleWorkspaceTeams(teams || [], access);
+  const visibleTeams = getVisibleWorkspaceTeams((teams || []) as TeamRecord[], access);
 
   if (
     (normalizedType === 'individual' || normalizedType === 'team_member') &&
@@ -118,7 +136,7 @@ async function validateAssignment(params: {
   }
 
   if (normalizedType === 'team_member' && cleanStaffId && cleanTeamId) {
-    const isInTeam = (teamMemberships || []).some(
+    const isInTeam = ((teamMemberships || []) as TeamMembershipRecord[]).some(
       (membership) => membership.team_id === cleanTeamId && membership.user_id === cleanStaffId
     );
     if (!isInTeam) {
