@@ -9,7 +9,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { parseNoteCategory } from '@/lib/note-category';
 
 type NoteRecord = {
   id: string;
@@ -57,7 +56,6 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {notes.map((note) => {
           const isBusy = busyNoteId === note.id;
-          const parsedCategory = parseNoteCategory(note.category);
 
           return (
             <div
@@ -121,16 +119,9 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
                 <span className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
                   {note.display_date || ''}
                 </span>
-                <div className="flex items-center gap-2">
-                  {parsedCategory.isKeepSynced && (
-                    <span className="rounded-full bg-[#e8eef7] px-2.5 py-1 text-[10px] font-medium text-[#35527d]">
-                      Google Keep
-                    </span>
-                  )}
-                  <span className="rounded-full bg-[#f0f4f7] px-2.5 py-1 text-[10px] font-medium text-[#566166]">
-                    {parsedCategory.displayCategory}
-                  </span>
-                </div>
+                <span className="rounded-full bg-[#f0f4f7] px-2.5 py-1 text-[10px] font-medium text-[#566166]">
+                  {note.category || 'General'}
+                </span>
               </div>
             </div>
           );

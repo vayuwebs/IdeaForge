@@ -1,6 +1,14 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+function getSafeNextPath(next: string | null) {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) {
+    return null
+  }
+
+  return next
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request: {
@@ -84,7 +92,9 @@ export async function updateSession(request: NextRequest) {
   // If user is authenticated and on login page, redirect to management
   if (user && pathname === '/login') {
     const url = request.nextUrl.clone()
-    url.pathname = '/management'
+    const next = getSafeNextPath(url.searchParams.get('next'))
+    url.pathname = next || '/management'
+    url.searchParams.delete('next')
     return NextResponse.redirect(url)
   }
 

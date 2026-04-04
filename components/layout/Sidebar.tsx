@@ -97,12 +97,6 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <div className="mt-auto border-t border-[rgba(169,180,185,0.15)] px-4 pt-6">
-        <p className="text-[11px] leading-5 text-[#566166]">
-          Role-based workspaces are now enabled. Managers get team control, members get focused execution,
-          and evaluation stays available as one core module.
-        </p>
-      </div>
     </aside>
   );
 }
