@@ -9,6 +9,7 @@ import { getAccessContext } from '@/lib/access'
 import { syncUserWorkspaceAccess } from '@/lib/invitations'
 import { getActiveWorkspaceId } from '@/lib/workspaces'
 import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/workspace-team-access'
+import { insertTaskWithSchemaFallback } from '@/lib/supabase-schema'
 
 export async function addTask(formData: FormData) {
   const supabase = createClient()
@@ -112,7 +113,7 @@ export async function addTask(formData: FormData) {
     ...assignmentFields,
   }
 
-  const { error } = await admin.from('tasks').insert([newTask])
+  const { error } = await insertTaskWithSchemaFallback(admin, newTask)
 
   if (error) {
     console.error('Insert error', error)

@@ -9,6 +9,7 @@ import { buildTaskAssignmentFields, normalizeTaskAssignmentType } from '@/lib/ta
 import { getVisibleWorkspaceMembers, getVisibleWorkspaceTeams } from '@/lib/workspace-team-access';
 import { startTimer } from '@/lib/perf';
 import { invalidateCachePrefix } from '@/lib/cache';
+import { insertTaskWithSchemaFallback, updateTaskWithSchemaFallback } from '@/lib/supabase-schema';
 
 type WorkspaceMemberRecord = {
   user_id: string;
@@ -202,25 +203,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: assignmentCheck.error }, { status: 403 });
     }
 
-    const { data, error } = await admin
-      .from('tasks')
-      .insert({
-        user_id: user.id,
-        workspace_id: workspaceId,
-        team_id: assignedTeamId || null,
-        title,
-        description: description || null,
-        priority: (priority || 'medium').toLowerCase(),
-        status: status || 'todo',
-        due_date: dueDate ? new Date(dueDate).toISOString() : null,
-        ...buildTaskAssignmentFields({
-          assignmentType,
-          assignedStaffId,
-          assignedTeamId,
-        }),
-      })
-      .select('*')
-      .single();
+    const { data, error } = await insertTaskWithSchemaFallback(admin, {
+      user_id: user.id,
+      workspace_id: workspaceId,
+      team_id: assignedTeamId || null,
+      title,
+      description: description || null,
+      priority: (priority || 'medium').toLowerCase(),
+      status: status || 'todo',
+      due_date: dueDate ? new Date(dueDate).toISOString() : null,
+      ...buildTaskAssignmentFields({
+        assignmentType,
+        assignedStaffId,
+        assignedTeamId,
+      }),
+    });
 
     if (error) throw new Error(error.message);
 
@@ -343,13 +340,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'No task updates were provided.' }, { status: 400 });
     }
 
-    const { data, error } = await admin
-      .from('tasks')
-      .update(updates)
-      .eq('workspace_id', workspaceId)
-      .eq('id', task.id)
-      .select('*')
-      .single();
+    const { data, error } = await updateTaskWithSchemaFallback(admin, task.id, workspaceId, updates);
 
     if (error) throw new Error(error.message);
     invalidateCachePrefix(`tasks:${user.id}`);
