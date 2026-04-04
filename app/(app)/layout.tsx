@@ -7,9 +7,9 @@ export default function AppLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="bg-bg text-slate-900 min-h-screen pb-24 md:pb-0">
+    <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
       <Sidebar />
-      <main className="md:ml-[240px] min-h-screen">
+      <main className="md:ml-[248px] min-h-screen">
         {children}
       </main>
       <MobileNav />

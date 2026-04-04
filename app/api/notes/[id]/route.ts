@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
+import { getGoogleTokens, getPrimaryGoogleAccount } from '@/lib/google-account';
+import { deleteKeepNote } from '@/lib/google-keep';
+import { getWorkspaceKeepTokensForUser } from '@/lib/google-workspace-keep';
+import { chooseGoogleKeepTokens } from '@/lib/google-token-scopes';
+import { parseNoteCategory, preserveKeepCategory } from '@/lib/note-category';
 import { invalidateCachePrefix } from '@/lib/cache';
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
@@ -15,12 +21,21 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
     const { title, content, category } = await request.json();
 
+    const { data: existingNote, error: existingNoteError } = await supabase
+      .from('notes')
+      .select('category')
+      .eq('user_id', user.id)
+      .eq('id', params.id)
+      .maybeSingle();
+
+    if (existingNoteError) throw new Error(existingNoteError.message);
+
     const { data, error } = await supabase
       .from('notes')
       .update({
         title: title?.trim() || 'Untitled Note',
         content: content?.trim() || '',
-        category: category?.trim() || 'General',
+        category: preserveKeepCategory(existingNote?.category, category?.trim() || 'General'),
       })
       .eq('user_id', user.id)
       .eq('id', params.id)
@@ -49,6 +64,36 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
 
     if (!user) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: existingNote, error: existingNoteError } = await supabase
+      .from('notes')
+      .select('category')
+      .eq('user_id', user.id)
+      .eq('id', params.id)
+      .maybeSingle();
+
+    if (existingNoteError) throw new Error(existingNoteError.message);
+
+    const parsedCategory = parseNoteCategory(existingNote?.category);
+
+    if (parsedCategory.keepNoteName) {
+      try {
+        const primaryAccount = await getPrimaryGoogleAccount(supabase, user);
+        const sessionTokens = await getGoogleTokensFromSupabaseSession(supabase);
+        const workspaceTokens = await getWorkspaceKeepTokensForUser(user.email);
+        const { activeTokens } = await chooseGoogleKeepTokens([
+          { tokens: workspaceTokens, source: 'workspace_service_account' },
+          { tokens: getGoogleTokens(primaryAccount), source: 'stored_account' },
+          { tokens: sessionTokens, source: 'session' },
+        ]);
+
+        if (activeTokens) {
+          await deleteKeepNote(activeTokens, parsedCategory.keepNoteName);
+        }
+      } catch (syncError) {
+        console.error('Google Keep note delete sync failed:', syncError);
+      }
     }
 
     const { data, error } = await supabase

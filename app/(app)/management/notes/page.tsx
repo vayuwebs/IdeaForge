@@ -2,30 +2,56 @@ import { Plus, Search, Folder } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import NotesGridClient from '@/components/notes/NotesGridClient';
+import NotesSyncButton from '@/components/notes/NotesSyncButton';
 
 export default async function NotesPage() {
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: notesList, error } = await supabase
     .from('notes')
     .select('*')
     .order('created_at', { ascending: false });
 
+  const { data: googleAccounts } = user
+    ? await supabase
+        .from('email_accounts')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('provider', 'google')
+        .limit(1)
+    : { data: [] as { id: string }[] };
+
   if (error) {
     console.error("Failed to load notes", error);
   }
 
-  const notes = notesList || [];
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const notes = (notesList || []).map((note) => ({
+    ...note,
+    display_date: formatter.format(new Date(note.created_at)),
+  }));
+  const hasGoogleConnection = Boolean(googleAccounts && googleAccounts.length > 0);
 
   return (
-    <div className="p-8 max-w-6xl mx-auto min-h-screen bg-bg">
-      <header className="flex justify-between items-end mb-10">
+    <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
+      <header className="mb-10 flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-navy tracking-tight">Meeting Notes & Docs</h1>
-          <p className="text-slate-500 mt-2 font-medium">Knowledge base and strategy documents.</p>
+          <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Meeting Notes & Docs</h1>
+          <p className="mt-2 text-base font-medium text-[#566166]">Knowledge base, strategy memos, and captured decision context.</p>
         </div>
-        <Link href="/management/notes/new" className="bg-accent text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:opacity-90 shadow-sm transition-opacity">
-          <Plus className="w-4 h-4" /> New Document
-        </Link>
+        <div className="flex flex-col items-end gap-3">
+          <NotesSyncButton connected={hasGoogleConnection} />
+          <Link href="/management/notes/new" className="flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a]">
+            <Plus className="w-4 h-4" /> New Document
+          </Link>
+        </div>
       </header>
       
       <div className="mb-8 flex gap-4">
@@ -34,16 +60,16 @@ export default async function NotesPage() {
           <input 
             type="text" 
             placeholder="Search documents by keyword..." 
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all text-navy"
+            className="w-full rounded-full bg-[#f0f4f7] py-2.5 pl-10 pr-4 text-sm text-[#2a3439] transition-all focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
           />
         </div>
-        <button className="px-4 py-2.5 text-sm font-bold text-navy bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors border border-slate-200 flex items-center gap-2">
+        <button className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-[#455f87] shadow-sm ring-1 ring-[rgba(169,180,185,0.15)] transition-colors hover:bg-[#f0f4f7]">
           <Folder className="w-4 h-4" /> All Folders
         </button>
       </div>
 
       {notes.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-2xl border border-slate-100 text-slate-500 font-medium">
+        <div className="rounded-2xl bg-white p-8 text-center font-medium text-slate-500 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
           No documents found. Create a new document to start your knowledge base.
         </div>
       ) : (

@@ -34,27 +34,27 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[240px] bg-navy flex flex-col py-6 px-4 z-50 hidden md:flex text-white">
-      <div className="flex items-center gap-3 mb-10 px-2">
-        <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-white shadow-lg">
-          <Lightbulb size={18} />
+    <aside className="fixed left-0 top-0 z-50 hidden h-screen w-[248px] flex-col bg-[#f0f4f7] px-5 py-6 text-[#2a3439] md:flex">
+      <div className="mb-10 px-2">
+        <div className="mb-2 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#455f87] to-[#39537a] text-white shadow-[0_18px_40px_rgba(69,95,135,0.15)]">
+            <Lightbulb size={18} />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-[#1e3a5f]">IdeaForge</h1>
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight leading-none">IdeaForge</h1>
-          <p className="text-[10px] text-blue-200 font-medium tracking-widest uppercase mt-1">The AI Platform</p>
-        </div>
+        <p className="text-[11px] font-medium tracking-wide text-[#566166]">Decision Intelligence</p>
       </div>
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 space-y-1.5">
         {links.map((link) => {
           const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname?.startsWith(link.href + '/'));
           return (
             <Link
               key={link.href}
               href={link.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors font-medium ${
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[0.875rem] font-medium transition-all ${
                 isActive
-                  ? 'text-white bg-white/15'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  ? 'bg-white text-[#1e3a5f] shadow-sm'
+                  : 'text-[#566166] hover:bg-[#e1e9ee] hover:text-[#1e3a5f]'
               }`}
             >
               <link.icon size={20} />
@@ -63,9 +63,9 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <div className="mt-auto space-y-1 pt-6 border-t border-white/10">
-        <Link href="/management/staff" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors font-medium ${
-          pathname === '/management/staff' ? 'text-white bg-white/15' : 'text-slate-300 hover:text-white hover:bg-white/10'
+      <div className="mt-auto space-y-1.5 border-t border-[rgba(169,180,185,0.15)] pt-6">
+        <Link href="/management/staff" className={`flex items-center gap-3 rounded-xl px-4 py-3 text-[0.875rem] font-medium transition-all ${
+          pathname === '/management/staff' ? 'bg-white text-[#1e3a5f] shadow-sm' : 'text-[#566166] hover:bg-[#e1e9ee] hover:text-[#1e3a5f]'
         }`}>
           <User size={20} />
           <span>Staff</span>
@@ -73,7 +73,7 @@ export default function Sidebar() {
         {isAdmin && (
           <Link
             href="/admin"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-indigo-300 hover:text-white hover:bg-indigo-500/20 transition-colors font-medium"
+            className="flex items-center gap-3 rounded-xl px-4 py-3 text-[0.875rem] font-medium text-[#566166] transition-colors hover:bg-[#e1e9ee] hover:text-[#1e3a5f]"
           >
             <Shield size={20} />
             <span>Admin Panel</span>

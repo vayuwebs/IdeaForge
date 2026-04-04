@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { deleteNote, updateNote } from './actions'
+import { parseNoteCategory } from '@/lib/note-category'
 
 export default async function NoteDetailPage({
   params,
@@ -35,18 +36,20 @@ export default async function NoteDetailPage({
     notFound()
   }
 
+  const parsedCategory = parseNoteCategory(note.category)
+
   return (
-    <div className="p-8 max-w-4xl mx-auto min-h-screen bg-bg">
+    <div className="mx-auto min-h-screen max-w-4xl bg-background p-8">
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <Link
             href="/management/notes"
-            className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-navy"
+            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[#566166] transition-colors hover:text-[#2a3439]"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Notes
           </Link>
-          <h1 className="text-3xl font-extrabold text-navy tracking-tight">Edit Document</h1>
-          <p className="text-slate-500 mt-2 font-medium">
+          <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Edit Document</h1>
+          <p className="mt-2 text-base font-medium text-[#566166]">
             Update the note and keep your knowledge base current.
           </p>
         </div>
@@ -64,55 +67,55 @@ export default async function NoteDetailPage({
         </div>
       )}
 
-      <form action={updateNote.bind(null, note.id)} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+      <form action={updateNote.bind(null, note.id)} className="space-y-5 rounded-[1.5rem] bg-white p-8 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
         <div>
-          <label className="block text-sm font-bold text-navy mb-1" htmlFor="title">Document Title</label>
+          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="title">Document Title</label>
           <input
             required
             name="title"
             type="text"
             defaultValue={note.title || ''}
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-accent"
+            className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             placeholder="e.g. Q4 Marketing Strategy"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-navy mb-1" htmlFor="category">Folder / Category</label>
+          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="category">Folder / Category</label>
           <input
             name="category"
             type="text"
-            defaultValue={note.category || ''}
-            className="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-accent"
+            defaultValue={parsedCategory.displayCategory}
+            className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             placeholder="e.g. Marketing, Product, Research"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-navy mb-1" htmlFor="content">Content</label>
+          <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="content">Content</label>
           <textarea
             required
             name="content"
             rows={16}
             defaultValue={note.content || ''}
-            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-accent"
+            className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             placeholder="Start writing..."
           />
         </div>
 
-        <div className="pt-4 flex justify-between gap-3 border-t border-slate-50">
+        <div className="flex justify-between gap-3 pt-4">
           <button
             type="submit"
             formAction={deleteNote.bind(null, note.id)}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-100 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100"
           >
             <Trash2 className="w-4 h-4" /> Delete
           </button>
           <div className="flex gap-3">
-            <Link href="/management/notes" className="px-4 py-2 rounded-lg text-sm font-bold text-slate-500 hover:bg-slate-50 border border-transparent">
+            <Link href="/management/notes" className="rounded-xl px-4 py-2.5 text-sm font-medium text-[#566166] transition-colors hover:bg-[#f0f4f7]">
               Cancel
             </Link>
-            <button type="submit" className="inline-flex items-center gap-2 bg-accent text-white px-4 py-2 rounded-lg text-sm font-bold hover:opacity-90 transition-opacity">
+            <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
               <Save className="w-4 h-4" /> Save Changes
             </button>
           </div>

@@ -11,19 +11,25 @@ const SCOPES = [
   'https://www.googleapis.com/auth/userinfo.email',
   'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/gmail.send',
-  'https://www.googleapis.com/auth/calendar'
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/keep'
 ];
 
-export function getAuthUrl() {
+export function getAuthUrl(state?: string) {
   // If no env keys, return our mock callback route to simulate the OAuth flow
   if (!process.env.GOOGLE_CLIENT_ID) {
     console.log('[MOCK GMAIL] Returning mock auth URL');
-    return '/api/auth/google/callback?code=mock_authorization_code';
+    const params = new URLSearchParams({ code: 'mock_authorization_code' });
+    if (state) {
+      params.set('state', state);
+    }
+    return `/api/auth/google/callback?${params.toString()}`;
   }
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: SCOPES,
-    prompt: 'consent'
+    prompt: 'consent',
+    state,
   });
 }
 

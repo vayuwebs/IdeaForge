@@ -1,34 +1,43 @@
-import { Plus, Filter } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
-import TasksBoardClient from '@/components/tasks/TasksBoardClient';
+import TasksOverviewClient from '@/components/tasks/TasksOverviewClient';
 
 export default async function TasksPage() {
   const supabase = createClient();
-  const { data: tasksList } = await supabase
-    .from('tasks')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const [{ data: tasksList }, { data: staffList }, { data: teamsList }] = await Promise.all([
+    supabase
+      .from('tasks')
+      .select('*')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('staff')
+      .select('id,full_name')
+      .order('full_name', { ascending: true }),
+    supabase
+      .from('teams')
+      .select('id,name')
+      .order('name', { ascending: true }),
+  ]);
 
   const tasks = tasksList || [];
+  const staff = staffList || [];
+  const teams = teamsList || [];
 
   return (
-    <div className="p-8 h-screen flex flex-col bg-bg overflow-hidden">
-      <header className="flex justify-between items-center mb-8 shrink-0">
+    <div className="flex h-screen flex-col overflow-hidden bg-background p-8">
+      <header className="mb-8 flex shrink-0 items-end justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold text-navy tracking-tight">Project Tasks</h1>
-          <p className="text-slate-500 mt-2 font-medium">Track progress across all active modules.</p>
+          <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Project Tasks</h1>
+          <p className="mt-2 max-w-2xl text-base font-medium text-[#566166]">
+            Track execution across active initiatives with clearer urgency signals, workload visibility, and a calmer planning view.
+          </p>
         </div>
-        <div className="flex gap-3">
-          <button className="bg-white border border-slate-200 text-navy px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-slate-50 transition-colors">
-            <Filter className="w-4 h-4" /> Filter
-          </button>
-          <Link href="/management/tasks/new" className="bg-accent text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:opacity-90 transition-opacity">
-            <Plus className="w-4 h-4" /> New Task
-          </Link>
-        </div>
+        <Link href="/management/tasks/new" className="flex items-center gap-2 rounded-xl bg-[#455f87] px-4 py-2.5 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-opacity hover:bg-[#39537a]">
+          <Plus className="w-4 h-4" /> New Task
+        </Link>
       </header>
-      <TasksBoardClient tasks={tasks} />
+      <TasksOverviewClient tasks={tasks} staff={staff} teams={teams} />
     </div>
   );
 }

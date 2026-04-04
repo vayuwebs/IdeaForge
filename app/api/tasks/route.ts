@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { findTaskForUser, normalizeTaskStatus } from '@/lib/tasks';
 import { invalidateCachePrefix } from '@/lib/cache';
 import { startTimer } from '@/lib/perf';
+import { buildTaskAssignmentFields } from '@/lib/task-assignment';
 
 function buildProfileRecord(user: any) {
   return {
@@ -31,7 +32,16 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     await admin.from('profiles').upsert(buildProfileRecord(user), { onConflict: 'id' });
 
-    const { title, description, priority, status, dueDate } = await request.json();
+    const {
+      title,
+      description,
+      priority,
+      status,
+      dueDate,
+      assignmentType,
+      assignedStaffId,
+      assignedTeamId,
+    } = await request.json();
 
     if (!title) {
       return NextResponse.json({ success: false, error: 'Task title is required.' }, { status: 400 });
@@ -46,6 +56,11 @@ export async function POST(request: Request) {
         priority: (priority || 'medium').toLowerCase(),
         status: status || 'todo',
         due_date: dueDate ? new Date(dueDate).toISOString() : null,
+        ...buildTaskAssignmentFields({
+          assignmentType,
+          assignedStaffId,
+          assignedTeamId,
+        }),
       })
       .select('*')
       .single();
@@ -76,7 +91,17 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id, title, status, priority, dueDate, description } = await request.json();
+    const {
+      id,
+      title,
+      status,
+      priority,
+      dueDate,
+      description,
+      assignmentType,
+      assignedStaffId,
+      assignedTeamId,
+    } = await request.json();
     const normalizedStatus = normalizeTaskStatus(status);
 
     const task = await findTaskForUser(supabase, user, { id, title });
@@ -113,6 +138,21 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ success: false, error: 'Invalid due date.' }, { status: 400 });
       }
       updates.due_date = parsedDueDate.toISOString();
+    }
+
+    if (
+      assignmentType !== undefined ||
+      assignedStaffId !== undefined ||
+      assignedTeamId !== undefined
+    ) {
+      Object.assign(
+        updates,
+        buildTaskAssignmentFields({
+          assignmentType,
+          assignedStaffId,
+          assignedTeamId,
+        })
+      );
     }
 
     if (Object.keys(updates).length === 0) {

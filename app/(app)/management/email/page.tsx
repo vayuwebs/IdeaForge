@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from 'react';
-import { Plus, Search, Inbox, Sparkles, Send, Loader2, UserCircle } from 'lucide-react';
+import { Plus, Search, Inbox, Sparkles, Send, Loader2, UserCircle, FileText, CheckSquare } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 
 type EmailMessage = {
@@ -19,6 +19,14 @@ type ConnectedAccount = {
   isPrimary?: boolean | null;
 };
 
+type SuggestedAction = {
+  type: 'task' | 'note';
+  title: string;
+  content: string;
+  priority?: 'High' | 'Medium' | 'Low';
+  category?: string;
+};
+
 function EmailContent() {
   const searchParams = useSearchParams();
 
@@ -30,6 +38,11 @@ function EmailContent() {
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   const [ownerName, setOwnerName] = useState('your');
   const [activeEmail, setActiveEmail] = useState<string | null>(null);
+  const [summaryText, setSummaryText] = useState('');
+  const [suggestedActions, setSuggestedActions] = useState<SuggestedAction[]>([]);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const [executingActionTitle, setExecutingActionTitle] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -77,8 +90,24 @@ function EmailContent() {
     window.location.href = '/login';
   };
 
-  const handleAiDraft = async (email: EmailMessage) => {
+  const getEmailPayload = (email: EmailMessage) => ({
+    from: email.from || '',
+    subject: email.subject || '',
+    snippet: email.snippet || '',
+    date: email.date || '',
+  });
+
+  const handleSelectEmail = (email: EmailMessage) => {
     setActiveEmail(email.id);
+    setSummaryText('');
+    setSuggestedActions([]);
+    setDraftText('');
+    setStatusMessage(null);
+    setErrorMessage(null);
+  };
+
+  const handleAiDraft = async (email: EmailMessage) => {
+    handleSelectEmail(email);
     setIsDrafting(true);
     setDraftText("");
     setStatusMessage(null);
@@ -88,12 +117,7 @@ function EmailContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: {
-            from: email.from || '',
-            subject: email.subject || '',
-            snippet: email.snippet || '',
-            date: email.date || '',
-          },
+          email: getEmailPayload(email),
           instruction: 'Draft a concise, context-aware reply to this specific email. Acknowledge the sender and respond directly to the request or update in the message.',
         })
       });
@@ -107,6 +131,104 @@ function EmailContent() {
       setDraftText("Error generating draft.");
     }
     setIsDrafting(false);
+  };
+
+  const handleSummarizeEmail = async (email: EmailMessage) => {
+    handleSelectEmail(email);
+    setIsSummarizing(true);
+    setSummaryText('');
+    setStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/email/assist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'summary',
+          email: getEmailPayload(email),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to summarize email.');
+      }
+      setSummaryText(data.text || '');
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to summarize email.');
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  const handleSuggestActions = async (email: EmailMessage) => {
+    handleSelectEmail(email);
+    setIsSuggesting(true);
+    setSuggestedActions([]);
+    setStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/email/assist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'actions',
+          email: getEmailPayload(email),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to suggest actions.');
+      }
+      setSuggestedActions(Array.isArray(data.actions) ? data.actions : []);
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to suggest actions.');
+    } finally {
+      setIsSuggesting(false);
+    }
+  };
+
+  const executeSuggestedAction = async (action: SuggestedAction) => {
+    setExecutingActionTitle(action.title);
+    setStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      if (action.type === 'task') {
+        const res = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: action.title,
+            description: action.content,
+            priority: action.priority || 'Medium',
+            status: 'todo',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to create task.');
+        }
+        setStatusMessage(`Task created: ${action.title}`);
+      } else {
+        const res = await fetch('/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: action.title,
+            content: action.content,
+            category: action.category || 'Email',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to save note.');
+        }
+        setStatusMessage(`Note saved: ${action.title}`);
+      }
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to execute action.');
+    } finally {
+      setExecutingActionTitle(null);
+    }
   };
 
   const handleSendReply = async () => {
@@ -204,8 +326,11 @@ function EmailContent() {
             )}
 
             {!loadingInbox && !errorMessage && emails.map((email) => (
-              <div key={email.id} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:border-accent/40 transition-colors cursor-pointer group">
-                <div className="p-5 flex gap-4 items-start relative">
+              <div key={email.id} className={`bg-white rounded-xl shadow-sm border overflow-hidden transition-colors group ${activeEmail === email.id ? 'border-accent/50' : 'border-slate-100 hover:border-accent/40'}`}>
+                <div
+                  onClick={() => handleSelectEmail(email)}
+                  className="p-5 flex gap-4 items-start relative cursor-pointer"
+                >
                   <div className="w-10 h-10 rounded-full bg-blue-100 text-accent flex items-center justify-center font-bold text-sm shrink-0">
                     <UserCircle className="w-6 h-6" />
                   </div>
@@ -218,7 +343,23 @@ function EmailContent() {
                     <div className="text-xs text-slate-500 leading-relaxed max-w-[90%]">{email.snippet || 'No preview available.'}</div>
                   </div>
                 </div>
-                <div className="bg-slate-50 px-5 py-3 border-t border-slate-100 flex justify-end">
+                <div className="bg-slate-50 px-5 py-3 border-t border-slate-100 flex flex-wrap justify-end gap-2">
+                  <button 
+                    onClick={() => handleSummarizeEmail(email)}
+                    disabled={isSummarizing}
+                    className="text-xs font-bold text-slate-500 flex items-center gap-1.5 hover:text-navy transition-colors disabled:opacity-50"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Summarize
+                  </button>
+                  <button 
+                    onClick={() => handleSuggestActions(email)}
+                    disabled={isSuggesting}
+                    className="text-xs font-bold text-slate-500 flex items-center gap-1.5 hover:text-navy transition-colors disabled:opacity-50"
+                  >
+                    <CheckSquare className="w-3.5 h-3.5" />
+                    Suggest Actions
+                  </button>
                   <button 
                     onClick={() => handleAiDraft(email)}
                     disabled={isDrafting}
@@ -243,9 +384,18 @@ function EmailContent() {
               <div className="bg-white rounded-xl shadow-lg border border-accent/20 overflow-hidden sticky top-8 animate-in slide-in-from-bottom-4">
                 <div className="bg-navy px-5 py-3 flex items-center gap-2 text-white">
                   <Sparkles className="w-4 h-4 text-blue-300" />
-                  <span className="text-sm font-bold tracking-widest uppercase">AI Draft Preview</span>
+                  <span className="text-sm font-bold tracking-widest uppercase">Email Intelligence</span>
                 </div>
                 <div className="p-5">
+                  {activeEmailData && (
+                    <div className="mb-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
+                      <div className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Selected Email</div>
+                      <div className="text-sm font-bold text-navy">{activeEmailData.subject || '(No subject)'}</div>
+                      <div className="text-xs text-slate-500 mt-1">{activeEmailData.from || 'Unknown sender'}{activeEmailData.date ? ` • ${activeEmailData.date}` : ''}</div>
+                      <p className="text-sm text-slate-600 leading-relaxed mt-3">{activeEmailData.snippet || 'No preview available.'}</p>
+                    </div>
+                  )}
+
                   {isDrafting ? (
                     <div className="flex flex-col items-center justify-center py-12 text-slate-400">
                       <Loader2 className="w-8 h-8 animate-spin mb-4 text-accent" />
@@ -263,6 +413,56 @@ function EmailContent() {
                           {errorMessage}
                         </div>
                       )}
+                      <div className="mb-5">
+                        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">AI Summary</div>
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700 min-h-[90px]">
+                          {isSummarizing ? (
+                            <div className="flex items-center gap-2 text-slate-500">
+                              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                              Summarizing email...
+                            </div>
+                          ) : (
+                            summaryText || 'Generate a summary to capture the likely ask, update, or decision point.'
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mb-5">
+                        <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Suggested Actions</div>
+                        <div className="space-y-3">
+                          {isSuggesting ? (
+                            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-500 flex items-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                              Suggesting next actions...
+                            </div>
+                          ) : suggestedActions.length > 0 ? (
+                            suggestedActions.map((action) => (
+                              <div key={`${action.type}-${action.title}`} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                <div className="flex items-center justify-between gap-4">
+                                  <div>
+                                    <div className="text-sm font-bold text-navy">{action.title}</div>
+                                    <div className="text-xs text-slate-500 mt-1 uppercase tracking-widest">{action.type === 'task' ? 'Task' : 'Note'}</div>
+                                  </div>
+                                  <button
+                                    onClick={() => executeSuggestedAction(action)}
+                                    disabled={executingActionTitle === action.title}
+                                    className="shrink-0 px-3 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                                  >
+                                    {executingActionTitle === action.title ? 'Working...' : action.type === 'task' ? 'Create Task' : 'Save Note'}
+                                  </button>
+                                </div>
+                                <p className="text-sm text-slate-600 leading-relaxed mt-3">{action.content}</p>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700">
+                              Generate suggested actions to turn this email into useful follow-up work.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">AI Reply Draft</div>
                       <textarea 
                         className="w-full min-h-[150px] p-4 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
                         value={draftText}

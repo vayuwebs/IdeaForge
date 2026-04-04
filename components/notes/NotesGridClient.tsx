@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { parseNoteCategory } from '@/lib/note-category';
 
 type NoteRecord = {
   id: string;
@@ -16,6 +17,7 @@ type NoteRecord = {
   content: string | null;
   category: string | null;
   created_at: string;
+  display_date?: string;
 };
 
 export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
@@ -55,6 +57,7 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {notes.map((note) => {
           const isBusy = busyNoteId === note.id;
+          const parsedCategory = parseNoteCategory(note.category);
 
           return (
             <div
@@ -68,10 +71,10 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
               }}
               role="button"
               tabIndex={0}
-              className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md hover:border-accent/30 transition-all text-left group flex flex-col h-48 cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent/20"
+              className="group flex h-48 cursor-pointer flex-col rounded-[1rem] bg-white p-5 text-left shadow-sm ring-1 ring-[rgba(169,180,185,0.12)] transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             >
               <div className="flex justify-between items-start mb-3">
-                <div className="bg-blue-50 text-accent p-2 rounded-xl">
+                <div className="rounded-xl bg-[#d5e3ff] p-2 text-[#455f87]">
                   <FileText className="w-5 h-5" />
                 </div>
 
@@ -107,20 +110,27 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
                 </DropdownMenu>
               </div>
 
-              <h3 className="font-bold text-navy text-base leading-tight mb-2 line-clamp-2">
+              <h3 className="mb-2 line-clamp-2 text-base font-semibold leading-tight text-[#2a3439]">
                 {note.title || 'Untitled Note'}
               </h3>
               <p className="text-xs text-slate-500 font-medium mb-auto line-clamp-3">
                 {note.content || 'No content yet.'}
               </p>
 
-              <div className="flex items-center justify-between mt-4 border-t border-slate-50 pt-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  {new Date(note.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              <div className="mt-4 flex items-center justify-between pt-3">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
+                  {note.display_date || ''}
                 </span>
-                <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md font-bold">
-                  {note.category || 'General'}
-                </span>
+                <div className="flex items-center gap-2">
+                  {parsedCategory.isKeepSynced && (
+                    <span className="rounded-full bg-[#e8eef7] px-2.5 py-1 text-[10px] font-medium text-[#35527d]">
+                      Google Keep
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#f0f4f7] px-2.5 py-1 text-[10px] font-medium text-[#566166]">
+                    {parsedCategory.displayCategory}
+                  </span>
+                </div>
               </div>
             </div>
           );

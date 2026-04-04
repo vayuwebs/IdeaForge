@@ -46,6 +46,27 @@ CREATE TABLE staff (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- Teams
+CREATE TABLE teams (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES profiles(id),
+  name TEXT NOT NULL,
+  department TEXT,
+  manager_staff_id UUID NOT NULL REFERENCES staff(id),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Team memberships
+CREATE TABLE team_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES profiles(id),
+  team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  staff_id UUID NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+  is_manager BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(team_id, staff_id)
+);
+
 -- Tasks
 CREATE TABLE tasks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -53,6 +74,8 @@ CREATE TABLE tasks (
   title TEXT NOT NULL,
   description TEXT,
   assigned_to UUID REFERENCES staff(id),
+  assigned_team_id UUID REFERENCES teams(id),
+  assignment_type TEXT DEFAULT 'unassigned',
   due_date TIMESTAMPTZ,
   priority TEXT DEFAULT 'medium',
   status TEXT DEFAULT 'todo',
@@ -116,6 +139,8 @@ ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ideas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE email_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE team_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE expenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
@@ -134,6 +159,12 @@ ON email_accounts FOR ALL USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage their own staff"
 ON staff FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can manage their own teams"
+ON teams FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can manage their own team memberships"
+ON team_members FOR ALL USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage their own tasks"
 ON tasks FOR ALL USING (auth.uid() = user_id);

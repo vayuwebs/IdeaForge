@@ -56,7 +56,10 @@ export async function GET(request: Request) {
             if (existing?.id) {
               const { error: updateError } = await admin
                 .from('email_accounts')
-                .update(payload)
+                .update({
+                  display_name: payload.display_name,
+                  is_primary: true,
+                })
                 .eq('id', existing.id)
 
               if (updateError) {

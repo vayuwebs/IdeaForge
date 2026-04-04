@@ -107,6 +107,88 @@ async function buildWorkspaceSnapshot(supabase: ReturnType<typeof createClient>,
   };
 }
 
+function createCrossAppFollowUpAction(command: string, activeActionContext: any) {
+  if (!activeActionContext?.intent) {
+    return null;
+  }
+
+  const lower = command.toLowerCase();
+
+  if (
+    activeActionContext.intent === 'EMAIL' &&
+    (lower.includes('schedule') || lower.includes('meeting') || lower.includes('call') || lower.includes('sync')) &&
+    (lower.includes('just emailed') || lower.includes('same person') || lower.includes('recipient') || lower.includes('them') || lower.includes('follow-up'))
+  ) {
+    const recipientName =
+      activeActionContext.data?.selectedRecipientName ||
+      activeActionContext.data?.recipientHint ||
+      activeActionContext.data?.to;
+
+    if (!recipientName) {
+      return {
+        intent: 'CLARIFY',
+        data: {
+          question: 'Who should I schedule the meeting with?',
+          suggestedIntent: 'MEETING',
+        },
+        originalCommand: command,
+      };
+    }
+
+    const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    startsAt.setHours(14, 0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
+    const cleanRecipient = String(recipientName).split('@')[0].trim();
+    const emailSubject = activeActionContext.data?.subject ? ` re: ${activeActionContext.data.subject}` : '';
+
+    return {
+      intent: 'MEETING',
+      data: {
+        title: `Follow-up with ${cleanRecipient}`,
+        time: startsAt.toLocaleString(),
+        duration: '1 Hour',
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        relatedRecipient: cleanRecipient,
+        relatedEmailSubject: activeActionContext.data?.subject || null,
+      },
+      originalCommand: `Schedule a follow-up meeting with ${cleanRecipient}${emailSubject}`,
+    };
+  }
+
+  if (
+    activeActionContext.intent === 'NOTE' &&
+    (
+      (lower.includes('turn') && lower.includes('task')) ||
+      (lower.includes('convert') && lower.includes('task')) ||
+      (lower.includes('create') && lower.includes('task') && lower.includes('note')) ||
+      (lower.includes('make') && lower.includes('task')) ||
+      (lower.includes('remind') && lower.includes('this note'))
+    )
+  ) {
+    const noteTitle = activeActionContext.data?.selectedNoteTitle || activeActionContext.data?.title || 'Follow up on note';
+    const noteContent = activeActionContext.data?.content || '';
+    const dueDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+
+    return {
+      intent: 'TASK',
+      data: {
+        title: String(noteTitle).replace(/^Note:\s*/i, '').trim() || 'Follow up on note',
+        priority: 'Medium',
+        assignee: 'Owner',
+        dueDate: dueDate.toISOString(),
+        operation: 'create',
+        status: 'todo',
+        description: noteContent ? `Created from note:\n${noteContent}` : 'Created from note in Command Centre.',
+        sourceNoteTitle: noteTitle,
+      },
+      originalCommand: command,
+    };
+  }
+
+  return null;
+}
+
 export async function POST(request: Request) {
   const timer = startTimer('api.command');
   try {
@@ -127,10 +209,13 @@ export async function POST(request: Request) {
 
     const workspaceSnapshot = await buildWorkspaceSnapshot(supabase, user);
     const ownerName = await getUserDisplayName(supabase, user);
+    const crossAppAction = createCrossAppFollowUpAction(command, activeActionContext);
     const revisedAction = shouldReviseActiveAction(command, activeActionContext)
       ? await reviseActiveAction(command, activeActionContext, recentConversation)
       : null;
-    const parsed = revisedAction
+    const parsed = crossAppAction
+      ? crossAppAction
+      : revisedAction
       ? {
           ...revisedAction,
           originalCommand: activeActionContext?.originalCommand || command,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { normalizeTaskStatus } from '@/lib/tasks';
+import { buildTaskAssignmentFields } from '@/lib/task-assignment';
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -13,16 +14,39 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { status } = await request.json();
-    const normalizedStatus = normalizeTaskStatus(status);
+    const { status, assignmentType, assignedStaffId, assignedTeamId } = await request.json();
+    const updates: Record<string, any> = {};
 
-    if (!normalizedStatus) {
-      return NextResponse.json({ success: false, error: 'Invalid task status.' }, { status: 400 });
+    if (typeof status === 'string') {
+      const normalizedStatus = normalizeTaskStatus(status);
+      if (!normalizedStatus) {
+        return NextResponse.json({ success: false, error: 'Invalid task status.' }, { status: 400 });
+      }
+      updates.status = normalizedStatus;
+    }
+
+    if (
+      assignmentType !== undefined ||
+      assignedStaffId !== undefined ||
+      assignedTeamId !== undefined
+    ) {
+      Object.assign(
+        updates,
+        buildTaskAssignmentFields({
+          assignmentType,
+          assignedStaffId,
+          assignedTeamId,
+        })
+      );
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ success: false, error: 'No task updates were provided.' }, { status: 400 });
     }
 
     const { data, error } = await supabase
       .from('tasks')
-      .update({ status: normalizedStatus })
+      .update(updates)
       .eq('user_id', user.id)
       .eq('id', params.id)
       .select('*')

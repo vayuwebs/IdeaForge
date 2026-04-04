@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getTokens, getUserProfile } from '@/lib/gmail';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase-admin';
 import { ensureProfile } from '@/lib/profiles';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
+  const next = searchParams.get('state') || '/management/email';
 
   if (!code) {
     return NextResponse.json({ error: 'No code provided' }, { status: 400 });
@@ -19,7 +21,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized user session.' }, { status: 401 });
     }
 
-    await ensureProfile(supabase, user);
+    const admin = createAdminClient();
+    await ensureProfile(admin, user);
 
     const { tokens } = await getTokens(code);
     const profile = await getUserProfile(tokens);
@@ -73,11 +76,12 @@ export async function GET(request: Request) {
 
       if (error) {
         console.error("DB Error saving email account:", error);
-        return NextResponse.redirect(new URL('/management/email?error=sync_failed', request.url));
+        return NextResponse.redirect(new URL(`${next}?error=sync_failed`, request.url));
       }
     }
 
-    return NextResponse.redirect(new URL('/management/email?synced=true', request.url));
+    const separator = next.includes('?') ? '&' : '?';
+    return NextResponse.redirect(new URL(`${next}${separator}synced=true`, request.url));
   } catch (error) {
     console.error('OAuth Callback Error:', error);
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });

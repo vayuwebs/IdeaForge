@@ -17,7 +17,7 @@ export default function MobileNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-3 pb-safe bg-white/80 backdrop-blur-xl z-50 rounded-t-2xl shadow-[0_-10px_40px_rgba(2,36,72,0.08)] border-t border-slate-100">
+    <nav className="fixed bottom-0 left-0 z-50 flex w-full justify-around rounded-t-[1.5rem] border-t border-[rgba(169,180,185,0.15)] bg-[rgba(247,249,251,0.88)] px-4 py-3 pb-safe shadow-[0_-18px_50px_rgba(42,52,57,0.06)] backdrop-blur-xl md:hidden">
       {links.map((link) => {
         const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname?.startsWith(link.href + '/'));
         return (
@@ -25,7 +25,7 @@ export default function MobileNav() {
             key={link.href}
             href={link.href}
             className={`flex flex-col items-center justify-center ${
-              isActive ? 'text-accent bg-blue-50 rounded-xl px-3 py-1' : 'text-slate-400'
+              isActive ? 'rounded-xl bg-white px-3 py-1 text-[#455f87] shadow-sm' : 'text-[#717c82]'
             }`}
           >
             <link.icon size={20} />

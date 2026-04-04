@@ -34,8 +34,8 @@ export async function addTransaction(formData: FormData) {
 
   const transaction = {
     user_id: user.id,
-    description: formData.get('description') as string,
-    category: formData.get('category') as string || 'General',
+    description: (formData.get('description') as string).trim(),
+    category: ((formData.get('category') as string) || 'General').trim() || 'General',
     amount: rawAmount,
     currency: formData.get('currency') as string || 'USD',
     expense_date: formData.get('date') ? new Date(formData.get('date') as string).toISOString() : new Date().toISOString(),

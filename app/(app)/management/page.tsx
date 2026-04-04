@@ -849,7 +849,7 @@ export default function ManagementPage() {
         title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
         priority: parsed.data.priority || 'medium',
         dueDate: parsed.data.dueDate || null,
-        description: parsed.originalCommand || '',
+        description: parsed.data.description || parsed.originalCommand || '',
         status: parsed.data.status || 'todo',
       };
 
@@ -972,24 +972,24 @@ export default function ManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col items-center">
+    <div className="min-h-screen bg-background flex flex-col items-center">
       
       {/* Dynamic Header */}
-      <div className="w-full bg-navy text-white px-8 py-8 shadow-md relative overflow-hidden shrink-0">
-        <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-accent/30 to-transparent"></div>
+      <div className="relative w-full shrink-0 overflow-hidden bg-[#e8eff3] px-8 py-8">
+        <div className="absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-white/70 to-transparent"></div>
         <div className="max-w-4xl mx-auto relative z-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-white/10 rounded-xl border border-white/20 flex items-center justify-center">
-              <Fingerprint className="w-6 h-6 text-blue-200" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#455f87] to-[#39537a] text-white shadow-[0_20px_45px_rgba(69,95,135,0.16)]">
+              <Fingerprint className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight">AI Command Centre</h1>
-              <p className="text-sm font-medium text-blue-200 mt-1">Unified natural language execution across systems.</p>
+              <h1 className="text-3xl font-semibold tracking-tight text-[#2a3439]">AI Command Centre</h1>
+              <p className="mt-1 text-sm font-medium text-[#566166]">Unified natural language execution across your workspace.</p>
             </div>
           </div>
           <button
             onClick={() => setHistoryOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/15"
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-[#455f87] shadow-sm ring-1 ring-[rgba(169,180,185,0.15)] transition hover:bg-[#f0f4f7]"
           >
             <History className="h-4 w-4" />
             History
@@ -1004,9 +1004,9 @@ export default function ManagementPage() {
           className="flex-1 overflow-y-auto space-y-6 pb-6 no-scrollbar"
         >
           {history.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-60">
+            <div className="flex h-full flex-col items-center justify-center text-slate-400 opacity-70">
               <Bot className="w-16 h-16 mb-4" />
-              <p className="font-bold text-lg text-slate-500">How can I assist you today?</p>
+              <p className="text-lg font-semibold text-slate-500">How can I assist you today?</p>
               <p className="text-sm mt-2 max-w-md text-center">Try "Draft an email to Sarah about the budget", "Schedule a strategy sync tomorrow", or "Remind me to review Q3 analytics".</p>
             </div>
           )}
@@ -1022,7 +1022,7 @@ export default function ManagementPage() {
                 
                 <div>
                   {msg.type === 'user' && (
-                    <div className="bg-navy text-white px-5 py-3 rounded-2xl rounded-tr-sm shadow-sm inline-block">
+                    <div className="inline-block rounded-2xl rounded-tr-sm bg-[#455f87] px-5 py-3 text-white shadow-[0_16px_36px_rgba(69,95,135,0.14)]">
                       <p className="text-sm font-medium">{msg.text}</p>
                     </div>
                   )}
@@ -1036,7 +1036,7 @@ export default function ManagementPage() {
                   {msg.type === 'ai' && (
                     <div className="space-y-2">
                       {msg.parsed?.intent !== 'CHAT' && msg.parsed?.assistantMessage && (
-                        <div className="bg-white text-slate-800 px-5 py-3 rounded-2xl rounded-tl-sm shadow-sm inline-block border border-slate-100 max-w-xl">
+                        <div className="inline-block max-w-xl rounded-2xl rounded-tl-sm bg-white px-5 py-3 text-slate-800 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
                           <p className="text-sm font-medium leading-relaxed">{msg.parsed.assistantMessage}</p>
                         </div>
                       )}
@@ -1060,7 +1060,7 @@ export default function ManagementPage() {
                 <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-1">
                   <Sparkles className="w-4 h-4 text-accent" />
                 </div>
-                <div className="bg-white px-5 py-4 rounded-xl shadow-sm border border-slate-100 flex items-center gap-3">
+                <div className="flex items-center gap-3 rounded-xl bg-white px-5 py-4 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
                   <Loader2 className="w-4 h-4 animate-spin text-accent" />
                   <span className="text-sm font-bold text-slate-400">Synthesizing command...</span>
                 </div>
@@ -1071,9 +1071,9 @@ export default function ManagementPage() {
       </div>
 
       {/* Input Anchored Bottom */}
-      <div className="fixed bottom-0 left-0 lg:left-[240px] right-0 p-8 pt-0 bg-gradient-to-t from-bg via-bg to-transparent">
+      <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background to-transparent p-8 pt-0 lg:left-[248px]">
         <div className="max-w-4xl mx-auto drop-shadow-xl">
-          <form onSubmit={handleCommand} className="relative bg-white rounded-2xl border border-slate-200 shadow-sm focus-within:ring-2 focus-within:ring-accent/20 transition-all flex items-center px-2">
+          <form onSubmit={handleCommand} className="relative flex items-center rounded-[1.5rem] bg-white px-2 shadow-[0_20px_60px_rgba(42,52,57,0.06)] ring-1 ring-[rgba(169,180,185,0.12)] transition-all focus-within:ring-2 focus-within:ring-[#455f87]/15">
             <input 
               type="text" 
               value={command}
@@ -1085,7 +1085,7 @@ export default function ManagementPage() {
             <button 
               type="submit" 
               disabled={isLoading || !command.trim()}
-              className="p-3 bg-accent text-white rounded-xl shadow-sm hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 shrink-0 m-1"
+              className="m-1 shrink-0 rounded-xl bg-[#455f87] p-3 text-white shadow-sm transition-all hover:bg-[#39537a] active:scale-95 disabled:opacity-50 disabled:active:scale-100"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -1097,7 +1097,7 @@ export default function ManagementPage() {
       </div>
 
       {historyOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-navy/20 backdrop-blur-[1px]">
+        <div className="fixed inset-0 z-40 flex justify-end bg-[rgba(42,52,57,0.08)] backdrop-blur-[1px]">
           <div className="h-full w-full max-w-md border-l border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>

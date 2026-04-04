@@ -1,11 +1,25 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import {
-  Lightbulb, ArrowRight, Sparkles, BarChart3, Users, Brain,
-  Shield, Zap, Globe, ChevronRight, Star, Menu, X
+  ArrowRight,
+  BarChart3,
+  Bell,
+  Brain,
+  ChevronRight,
+  Globe,
+  Lightbulb,
+  Menu,
+  Search,
+  Settings,
+  Shield,
+  Sparkles,
+  Star,
+  Users,
+  X,
+  Zap,
 } from 'lucide-react';
 
 export default function LandingPage() {
@@ -22,175 +36,244 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0A1628] text-white overflow-hidden">
-      {/* Ambient Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-[120px]" />
-        <div className="absolute top-[40%] left-[50%] w-[300px] h-[300px] bg-cyan-500/5 rounded-full blur-[80px]" />
+    <div className="min-h-screen overflow-hidden bg-[#f6f3ee] text-[#243041]">
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(78,104,148,0.14),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(174,197,206,0.22),transparent_28%),linear-gradient(180deg,#fbfaf7_0%,#f3efe7_100%)]" />
+        <div className="absolute right-[-6rem] top-[8rem] h-[22rem] w-[22rem] rounded-full bg-[#d7deec]/45 blur-3xl" />
+        <div className="absolute left-[-8rem] top-[28rem] h-[24rem] w-[24rem] rounded-full bg-[#dbe6e8]/50 blur-3xl" />
       </div>
 
-      {/* Navigation */}
-      <nav className="relative z-50 flex items-center justify-between px-6 md:px-12 py-5 border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <Lightbulb size={18} className="text-white" />
+      <nav className="relative z-50 border-b border-[#243041]/6 bg-[#f8f6f1]/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#26466f] text-white shadow-[0_18px_35px_rgba(38,70,111,0.18)]">
+                <Lightbulb size={18} />
+              </div>
+              <div>
+                <h1 className="text-base font-semibold tracking-[-0.04em] text-[#243041]">IdeaForge</h1>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-[#6b7280]">Decision Intelligence</p>
+              </div>
+            </div>
+
+            <div className="hidden items-center gap-5 md:flex">
+              <a href="#features" className="border-b-2 border-[#26466f] pb-1 text-sm font-semibold text-[#26466f]">
+                Home
+              </a>
+              <a href="#how-it-works" className="text-sm text-[#667085] transition hover:text-[#243041]">
+                Evaluator
+              </a>
+              <a href="#suite" className="text-sm text-[#667085] transition hover:text-[#243041]">
+                Suite
+              </a>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight leading-none">IdeaForge</h1>
-            <p className="text-[9px] text-blue-300/70 font-medium tracking-[0.25em] uppercase">AI Platform</p>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <div className="hidden items-center gap-2 rounded-full border border-[#243041]/6 bg-white/80 px-3 py-2 text-sm text-[#667085] shadow-[0_10px_24px_rgba(36,48,65,0.05)] lg:flex">
+              <Search size={14} />
+              <span>Search ideas...</span>
+            </div>
+            <button className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80">
+              <Bell size={16} />
+            </button>
+            <button className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80">
+              <Settings size={16} />
+            </button>
+            {loading ? (
+              <div className="h-8 w-8 animate-pulse rounded-full bg-[#e3e7ee]" />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#26466f] text-xs font-semibold text-white">
+                {user?.email?.[0]?.toUpperCase() ?? 'I'}
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-sm text-slate-400 hover:text-white transition-colors">Features</a>
-          <a href="#how-it-works" className="text-sm text-slate-400 hover:text-white transition-colors">How It Works</a>
-          <a href="#testimonials" className="text-sm text-slate-400 hover:text-white transition-colors">Testimonials</a>
+          <button
+            className="rounded-full p-2 text-[#667085] transition hover:bg-white/80 md:hidden"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
         </div>
-
-        <div className="hidden md:flex items-center gap-3">
-          {loading ? (
-            <div className="w-24 h-10 bg-white/5 rounded-xl animate-pulse" />
-          ) : user ? (
-            <Link
-              href="/dashboard"
-              className="px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-300 flex items-center gap-2"
-            >
-              Go to Dashboard <ArrowRight size={16} />
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="px-5 py-2.5 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/login"
-                className="px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-300"
-              >
-                Get Started Free
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Mobile Menu Button */}
-        <button
-          className="md:hidden p-2 text-slate-400 hover:text-white"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
       </nav>
 
-      {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden relative z-50 bg-[#0D1B2A] border-b border-white/5 px-6 py-4 space-y-3 animate-in slide-in-from-top-2 duration-200">
-          <a href="#features" className="block text-sm text-slate-400 py-2">Features</a>
-          <a href="#how-it-works" className="block text-sm text-slate-400 py-2">How It Works</a>
+        <div className="relative z-50 border-b border-[#243041]/6 bg-[#f8f6f1] px-6 py-4 md:hidden">
+          <div className="space-y-3 rounded-[1.5rem] border border-[#243041]/6 bg-white/80 p-4 shadow-[0_18px_40px_rgba(36,48,65,0.06)]">
+            <a href="#features" className="block text-sm font-medium text-[#667085]">Home</a>
+            <a href="#how-it-works" className="block text-sm font-medium text-[#667085]">Evaluator</a>
+            <a href="#suite" className="block text-sm font-medium text-[#667085]">Suite</a>
+          </div>
           {user ? (
-            <Link href="/dashboard" className="block w-full text-center px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-semibold rounded-xl">
+            <Link
+              href="/dashboard"
+              className="mt-4 block w-full rounded-full bg-[#26466f] px-5 py-3 text-center text-sm font-semibold text-white shadow-[0_16px_32px_rgba(38,70,111,0.18)]"
+            >
               Go to Dashboard
             </Link>
           ) : (
-            <Link href="/login" className="block w-full text-center px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-semibold rounded-xl">
+            <Link
+              href="/login"
+              className="mt-4 block w-full rounded-full bg-[#26466f] px-5 py-3 text-center text-sm font-semibold text-white shadow-[0_16px_32px_rgba(38,70,111,0.18)]"
+            >
               Get Started Free
             </Link>
           )}
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="relative z-10 px-6 md:px-12 pt-20 pb-24 md:pt-32 md:pb-36 max-w-6xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-blue-500/10 border border-blue-500/20 rounded-full text-blue-300 text-xs font-semibold tracking-wide mb-8">
-          <Sparkles size={14} className="animate-pulse" />
-          AI-Powered Business Intelligence
-        </div>
-
-        <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1] mb-6">
-          Turn Your Ideas Into{' '}
-          <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">
-            Validated Ventures
-          </span>
-        </h2>
-
-        <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10">
-          IdeaForge uses advanced AI to evaluate your business ideas, manage your team,
-          track finances, and give you the intelligence you need to build something great.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/login"
-            className="px-8 py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-2xl hover:shadow-2xl hover:shadow-blue-500/30 transition-all duration-300 flex items-center gap-2 text-base group"
-          >
-            Start Evaluating Ideas
-            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
-          <a
-            href="#features"
-            className="px-8 py-4 border border-white/10 text-slate-300 font-semibold rounded-2xl hover:bg-white/5 hover:border-white/20 transition-all duration-300 text-base"
-          >
-            See How It Works
-          </a>
-        </div>
-
-        {/* Stats Bar */}
-        <div className="mt-16 grid grid-cols-3 gap-8 max-w-lg mx-auto">
-          <div>
-            <p className="text-2xl md:text-3xl font-bold text-white">10K+</p>
-            <p className="text-xs text-slate-500 mt-1">Ideas Evaluated</p>
+      <section className="relative z-10 mx-auto max-w-7xl px-6 pb-24 pt-16 md:px-10 md:pb-32 md:pt-24">
+        <div className="mx-auto max-w-5xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#26466f]/10 bg-white/70 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#5d6e8b] shadow-[0_12px_28px_rgba(36,48,65,0.05)]">
+            <Sparkles size={14} className="text-[#26466f]" />
+            Introducing Decision Intelligence v2.0
           </div>
-          <div>
-            <p className="text-2xl md:text-3xl font-bold text-white">95%</p>
-            <p className="text-xs text-slate-500 mt-1">Accuracy Rate</p>
+
+          <h2 className="mt-8 text-4xl font-semibold tracking-[-0.06em] text-[#243041] md:text-6xl lg:text-7xl">
+            Enter your idea.
+            <br />
+            <span className="text-[#35527d]">Know your business in 60 seconds.</span>
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#667085] md:text-lg">
+            IdeaForge gives founders a calmer, sharper way to validate ideas, understand risk,
+            and run the work that comes next across team, finance, notes, and communication.
+          </p>
+
+          <div className="mx-auto mt-12 max-w-3xl rounded-[2rem] border border-[#243041]/6 bg-white/88 p-4 shadow-[0_30px_80px_rgba(36,48,65,0.08)] md:p-6">
+            <div className="rounded-[1.5rem] bg-[#faf8f3] p-4 md:p-5">
+              <div className="min-h-[140px] rounded-[1.25rem] bg-white px-4 py-4 text-left text-base leading-8 text-[#98a2b3] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] md:text-lg">
+                I want to build a marketplace for curated vintage furniture in Scandinavia...
+              </div>
+              <div className="mt-4 flex flex-col gap-4 border-t border-[#243041]/6 pt-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-wrap gap-2">
+                  {['Farm-to-table delivery', 'AI legal simplifier', 'Student equipment rental'].map((idea) => (
+                    <span
+                      key={idea}
+                      className="rounded-full bg-[#eef2f4] px-3 py-1.5 text-xs font-medium text-[#667085]"
+                    >
+                      {idea}
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#26466f] px-6 py-3 text-sm font-semibold text-white shadow-[0_18px_34px_rgba(38,70,111,0.18)] transition hover:-translate-y-0.5 hover:bg-[#1f3b61]"
+                >
+                  Evaluate My Idea
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-2xl md:text-3xl font-bold text-white">2K+</p>
-            <p className="text-xs text-slate-500 mt-1">Entrepreneurs</p>
+
+          <div className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-8 text-left md:grid-cols-3">
+            <div className="space-y-1 text-center md:text-left">
+              <p className="text-3xl font-semibold tracking-[-0.05em] text-[#243041]">4,200+</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#98a2b3]">Ideas Evaluated</p>
+            </div>
+            <div className="space-y-1 text-center md:border-x md:border-[#243041]/8 md:px-8 md:text-left">
+              <p className="text-3xl font-semibold tracking-[-0.05em] text-[#243041]">8 Score</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#98a2b3]">Dimensions</p>
+            </div>
+            <div className="space-y-1 text-center md:text-left">
+              <p className="text-3xl font-semibold tracking-[-0.05em] text-[#243041]">60 Sec</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#98a2b3]">Average Time</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="relative z-10 px-6 md:px-12 py-24 max-w-6xl mx-auto">
-        <div className="text-center mb-16">
-          <p className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mb-3">Features</p>
-          <h3 className="text-3xl md:text-4xl font-bold tracking-tight">Everything You Need to Build & Scale</h3>
-          <p className="text-slate-400 mt-3 max-w-xl mx-auto">From idea validation to team management — one platform that does it all.</p>
+      <section id="features" className="relative z-10 mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
+        <div className="grid auto-rows-[240px] grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="relative overflow-hidden rounded-[2rem] bg-[#dce4e8] p-8 lg:col-span-2">
+            <div className="absolute inset-x-0 top-8 text-center">
+              <p className="text-4xl font-semibold tracking-[-0.06em] text-white/60 md:text-5xl">ANALYTICS</p>
+              <p className="text-xl font-semibold uppercase tracking-[0.24em] text-white/55">Preview</p>
+            </div>
+            <div className="relative mt-auto flex h-full flex-col justify-end">
+              <h3 className="text-2xl font-semibold tracking-[-0.04em] text-[#243041]">Market Sentiment Analysis</h3>
+              <p className="mt-2 max-w-sm text-sm leading-7 text-[#667085]">
+                Deep dive into real-time search trends and competitor gaps for your specific niche.
+              </p>
+            </div>
+            <div className="absolute bottom-6 left-6 h-16 w-40 rounded-full bg-white/45 blur-xl" />
+          </div>
+
+          <div className="flex flex-col justify-between rounded-[2rem] bg-[#4f6997] p-8 text-white shadow-[0_22px_48px_rgba(79,105,151,0.18)]">
+            <Brain size={28} className="text-white/90" />
+            <div>
+              <h3 className="text-xl font-semibold tracking-[-0.04em]">Neural Evaluation</h3>
+              <p className="mt-2 text-sm leading-7 text-white/76">
+                Proprietary AI models trained on thousands of successful startups.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-[2rem] bg-[#dfe9ec] p-8">
+            <Sparkles size={20} className="text-[#4f6997]" />
+            <div className="mt-16">
+              <h3 className="text-xl font-semibold tracking-[-0.04em] text-[#243041]">Insta-Deck</h3>
+              <p className="mt-2 text-sm leading-7 text-[#667085]">
+                Convert your evaluation directly into an investor-ready pitch narrative in one click.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-8 rounded-[2rem] border border-[#243041]/6 bg-[#fbfaf7] p-8 lg:col-span-2">
+            <div className="max-w-lg">
+              <h3 className="text-2xl font-semibold tracking-[-0.04em] text-[#243041]">Risk Architecture</h3>
+              <p className="mt-3 text-sm leading-7 text-[#667085]">
+                We identify the silent killers of your business model before you spend a single dollar on development.
+              </p>
+            </div>
+            <div className="hidden h-32 w-32 rounded-[1.5rem] bg-[linear-gradient(135deg,rgba(79,105,151,0.08),rgba(174,197,206,0.28))] md:block" />
+          </div>
+        </div>
+      </section>
+
+      <section id="suite" className="relative z-10 mx-auto max-w-7xl px-6 py-24 md:px-10">
+        <div className="text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#98a2b3]">Product Suite</p>
+          <h3 className="mt-4 text-3xl font-semibold tracking-[-0.05em] text-[#243041] md:text-4xl">
+            Everything you need to validate, plan, and operate.
+          </h3>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-[#667085]">
+            From the first idea prompt to execution across your team, IdeaForge keeps the experience calm,
+            clear, and AI-assisted.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[
-            { icon: Brain, title: 'AI Idea Evaluation', desc: 'Get instant viability scores, market analysis, and risk assessment powered by Gemini AI.', color: 'from-blue-500 to-cyan-500' },
-            { icon: BarChart3, title: 'Business Analytics', desc: 'Track KPIs, revenue projections, and growth metrics with intelligent dashboards.', color: 'from-indigo-500 to-purple-500' },
-            { icon: Users, title: 'Team Management', desc: 'Manage staff, assign tasks, track performance, and optimize your workforce.', color: 'from-emerald-500 to-teal-500' },
-            { icon: Shield, title: 'Financial Tracking', desc: 'Monitor expenses, budgets, and invoices with automated categorization.', color: 'from-amber-500 to-orange-500' },
-            { icon: Zap, title: 'AI Command Centre', desc: 'Natural language commands to manage your entire business from one interface.', color: 'from-pink-500 to-rose-500' },
-            { icon: Globe, title: 'Market Research', desc: 'Real-time competitor analysis and market trend insights powered by Tavily AI.', color: 'from-violet-500 to-indigo-500' },
+            { icon: Brain, title: 'AI Idea Evaluation', desc: 'Get viability scores, market analysis, and risk assessment grounded in your business context.' },
+            { icon: BarChart3, title: 'Business Analytics', desc: 'Track execution, business signals, and workspace activity through calmer dashboards.' },
+            { icon: Users, title: 'Team Management', desc: 'Manage staff, assign work, and keep collaboration flowing without context switching.' },
+            { icon: Shield, title: 'Financial Tracking', desc: 'Monitor expenses, budgets, and cash movement with practical, founder-friendly summaries.' },
+            { icon: Zap, title: 'AI Command Centre', desc: 'Use natural language to turn notes into tasks, emails into meetings, and plans into action.' },
+            { icon: Globe, title: 'Market Research', desc: 'Explore competitor patterns and trend signals before investing heavily in a direction.' },
           ].map((feature, i) => (
             <div
               key={i}
-              className="group p-6 bg-white/[0.03] border border-white/[0.06] rounded-2xl hover:bg-white/[0.06] hover:border-white/[0.12] transition-all duration-500"
+              className="group rounded-[1.75rem] border border-[#243041]/6 bg-white/82 p-7 shadow-[0_18px_40px_rgba(36,48,65,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_rgba(36,48,65,0.08)]"
             >
-              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                <feature.icon size={20} className="text-white" />
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf2f7] text-[#35527d] transition group-hover:bg-[#35527d] group-hover:text-white">
+                <feature.icon size={20} />
               </div>
-              <h4 className="text-lg font-bold mb-2">{feature.title}</h4>
-              <p className="text-sm text-slate-400 leading-relaxed">{feature.desc}</p>
+              <h4 className="text-lg font-semibold tracking-[-0.03em] text-[#243041]">{feature.title}</h4>
+              <p className="mt-2 text-sm leading-7 text-[#667085]">{feature.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* How It Works */}
-      <section id="how-it-works" className="relative z-10 px-6 md:px-12 py-24 max-w-5xl mx-auto">
-        <div className="text-center mb-16">
-          <p className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mb-3">How It Works</p>
-          <h3 className="text-3xl md:text-4xl font-bold tracking-tight">Three Steps to Validated Success</h3>
+      <section id="how-it-works" className="relative z-10 mx-auto max-w-5xl px-6 py-24 md:px-10">
+        <div className="mb-16 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#98a2b3]">How It Works</p>
+          <h3 className="mt-4 text-3xl font-semibold tracking-[-0.05em] text-[#243041] md:text-4xl">
+            Three steps to validated execution.
+          </h3>
         </div>
 
         <div className="space-y-8">
@@ -199,44 +282,47 @@ export default function LandingPage() {
             { step: '02', title: 'Get AI Analysis', desc: 'Receive a comprehensive evaluation including viability score, SWOT analysis, financial projections, and risk assessment.' },
             { step: '03', title: 'Build & Manage', desc: 'Use our management suite to organize your team, track expenses, schedule meetings, and execute on your validated idea.' },
           ].map((item, i) => (
-            <div key={i} className="flex gap-6 items-start group">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 border border-blue-500/20 flex items-center justify-center shrink-0 group-hover:from-blue-500/30 group-hover:to-indigo-500/30 transition-all">
-                <span className="text-lg font-bold text-blue-400">{item.step}</span>
+            <div key={i} className="group flex items-start gap-6 rounded-[1.75rem] border border-[#243041]/6 bg-white/76 p-6 shadow-[0_16px_36px_rgba(36,48,65,0.04)]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#edf2f7] text-lg font-semibold text-[#35527d] transition group-hover:bg-[#35527d] group-hover:text-white">
+                {item.step}
               </div>
               <div>
-                <h4 className="text-xl font-bold mb-1">{item.title}</h4>
-                <p className="text-slate-400 leading-relaxed">{item.desc}</p>
+                <h4 className="text-xl font-semibold tracking-[-0.03em] text-[#243041]">{item.title}</h4>
+                <p className="mt-2 leading-7 text-[#667085]">{item.desc}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section id="testimonials" className="relative z-10 px-6 md:px-12 py-24 max-w-6xl mx-auto">
-        <div className="text-center mb-16">
-          <p className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mb-3">Testimonials</p>
-          <h3 className="text-3xl md:text-4xl font-bold tracking-tight">Loved by Entrepreneurs</h3>
+      <section id="testimonials" className="relative z-10 mx-auto max-w-6xl px-6 py-24 md:px-10">
+        <div className="mb-16 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#98a2b3]">Testimonials</p>
+          <h3 className="mt-4 text-3xl font-semibold tracking-[-0.05em] text-[#243041] md:text-4xl">
+            Loved by entrepreneurs
+          </h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
             { name: 'Arjun Mehta', role: 'Tech Founder', quote: 'IdeaForge saved me months of market research. The AI evaluation was spot-on and helped me pivot early.' },
             { name: 'Priya Sharma', role: 'Startup CEO', quote: 'The command centre is a game-changer. I manage my entire team with natural language commands.' },
             { name: 'Rahul Gupta', role: 'Serial Entrepreneur', quote: 'Best tool for idea validation. The financial projections alone are worth the investment.' },
           ].map((t, i) => (
-            <div key={i} className="p-6 bg-white/[0.03] border border-white/[0.06] rounded-2xl">
-              <div className="flex items-center gap-1 mb-4">
-                {[...Array(5)].map((_, j) => <Star key={j} size={14} className="text-amber-400 fill-amber-400" />)}
+            <div key={i} className="rounded-[1.75rem] border border-[#243041]/6 bg-white/82 p-6 shadow-[0_18px_40px_rgba(36,48,65,0.05)]">
+              <div className="mb-4 flex items-center gap-1">
+                {[...Array(5)].map((_, j) => (
+                  <Star key={j} size={14} className="fill-[#d8aa51] text-[#d8aa51]" />
+                ))}
               </div>
-              <p className="text-sm text-slate-300 leading-relaxed mb-4">&ldquo;{t.quote}&rdquo;</p>
+              <p className="mb-4 text-sm leading-7 text-[#526071]">&ldquo;{t.quote}&rdquo;</p>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold">
-                  {t.name.split(' ').map(n => n[0]).join('')}
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#26466f] text-xs font-bold text-white">
+                  {t.name.split(' ').map((n) => n[0]).join('')}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">{t.name}</p>
-                  <p className="text-xs text-slate-500">{t.role}</p>
+                  <p className="text-sm font-semibold text-[#243041]">{t.name}</p>
+                  <p className="text-xs text-[#98a2b3]">{t.role}</p>
                 </div>
               </div>
             </div>
@@ -244,30 +330,50 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="relative z-10 px-6 md:px-12 py-24 max-w-4xl mx-auto text-center">
-        <div className="p-12 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border border-blue-500/20 rounded-3xl">
-          <h3 className="text-3xl md:text-4xl font-bold mb-4">Ready to Forge Your Next Big Idea?</h3>
-          <p className="text-slate-400 mb-8 max-w-lg mx-auto">Join thousands of entrepreneurs who trust IdeaForge to validate, plan, and execute their business ideas.</p>
+      <section className="relative z-10 mx-auto max-w-4xl px-6 py-24 text-center md:px-10">
+        <div className="rounded-[2.5rem] border border-[#26466f]/10 bg-[linear-gradient(135deg,rgba(79,105,151,0.1),rgba(220,228,232,0.65))] p-10 shadow-[0_24px_60px_rgba(36,48,65,0.07)] md:p-14">
+          <h3 className="text-3xl font-semibold tracking-[-0.05em] text-[#243041] md:text-4xl">
+            Ready to forge your next big idea?
+          </h3>
+          <p className="mx-auto mb-8 mt-4 max-w-lg text-base leading-8 text-[#667085]">
+            Join founders using IdeaForge to validate, plan, and run their ideas with more clarity and less noise.
+          </p>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-2xl hover:shadow-2xl hover:shadow-blue-500/30 transition-all duration-300 text-base group"
+            className="inline-flex items-center gap-2 rounded-full bg-[#26466f] px-8 py-4 text-base font-semibold text-white shadow-[0_18px_34px_rgba(38,70,111,0.18)] transition hover:-translate-y-0.5 hover:bg-[#1f3b61]"
           >
-            Get Started Free <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            Get Started Free <ChevronRight size={18} />
           </Link>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/5 px-6 md:px-12 py-8">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
-              <Lightbulb size={14} className="text-white" />
-            </div>
-            <span className="text-sm font-bold">IdeaForge</span>
+      <footer className="relative z-10 border-t border-[#243041]/6 bg-[#eef2f4]/70">
+        <div className="mx-auto flex max-w-7xl flex-col gap-10 px-6 py-14 md:flex-row md:items-start md:justify-between md:px-10">
+          <div className="max-w-xs">
+            <p className="text-lg font-semibold tracking-[-0.04em] text-[#243041]">IdeaForge</p>
+            <p className="mt-4 text-sm leading-7 text-[#667085]">
+              The editorial intelligence tool for the next generation of founders and visionaries.
+            </p>
+            <p className="mt-8 text-xs text-[#98a2b3]">© 2026 IdeaForge Intelligence. All rights reserved.</p>
           </div>
-          <p className="text-xs text-slate-500">&copy; {new Date().getFullYear()} IdeaForge. Built with AI for the future of entrepreneurship.</p>
+          <div className="grid grid-cols-2 gap-10 text-sm">
+            <div>
+              <p className="font-semibold text-[#243041]">Product</p>
+              <div className="mt-4 space-y-3 text-[#667085]">
+                <a href="#how-it-works" className="block transition hover:text-[#243041]">Evaluator</a>
+                <a href="#suite" className="block transition hover:text-[#243041]">Suite</a>
+                <Link href="/login" className="block transition hover:text-[#243041]">Pricing</Link>
+              </div>
+            </div>
+            <div>
+              <p className="font-semibold text-[#243041]">Company</p>
+              <div className="mt-4 space-y-3 text-[#667085]">
+                <a href="#features" className="block transition hover:text-[#243041]">About</a>
+                <Link href="/login" className="block transition hover:text-[#243041]">Privacy</Link>
+                <Link href="/login" className="block transition hover:text-[#243041]">Contact</Link>
+              </div>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

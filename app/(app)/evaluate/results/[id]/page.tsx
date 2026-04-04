@@ -93,6 +93,24 @@ export default function ResultsPage() {
   const summary = result.summary || "No summary available.";
   const circumference = 2 * Math.PI * 42;
   const dashoffset = circumference - (score / 100) * circumference;
+  const recommendation =
+    score >= 80
+      ? {
+          label: 'Strong Candidate',
+          body: 'This idea looks like one of the better bets in the portfolio and is worth serious follow-through.',
+          className: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+        }
+      : score >= 60
+      ? {
+          label: 'Needs Refinement',
+          body: 'There is meaningful promise here, but the concept likely needs sharper positioning or execution assumptions.',
+          className: 'bg-amber-50 text-amber-700 border-amber-100',
+        }
+      : {
+          label: 'High Risk',
+          body: 'This concept currently shows substantial weaknesses and may need a major rethink before prioritization.',
+          className: 'bg-rose-50 text-rose-700 border-rose-100',
+        };
 
   // Dimension scores
   const dimensions = [
@@ -181,6 +199,10 @@ export default function ResultsPage() {
                 <p className="text-[10px] text-blue-200 uppercase tracking-widest font-bold mb-1">Overall Score</p>
                 <p className={`text-2xl font-bold ${score >= 70 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>{score}/100</p>
               </div>
+            </div>
+            <div className={`mt-6 rounded-2xl border px-4 py-4 ${recommendation.className}`}>
+              <p className="text-xs font-bold uppercase tracking-[0.22em]">{recommendation.label}</p>
+              <p className="mt-2 text-sm leading-7">{recommendation.body}</p>
             </div>
           </div>
         </div>

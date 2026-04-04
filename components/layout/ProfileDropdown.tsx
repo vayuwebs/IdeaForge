@@ -83,7 +83,7 @@ export default function ProfileDropdown() {
     : email?.[0]?.toUpperCase() || '?';
 
   if (loading) {
-    return <div className="w-9 h-9 rounded-full bg-slate-200 animate-pulse" />;
+    return <div className="h-9 w-9 animate-pulse rounded-full bg-[#e1e9ee]" />;
   }
 
   if (!profile) {
@@ -98,58 +98,58 @@ export default function ProfileDropdown() {
     <div ref={dropdownRef} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-colors group"
+        className="group flex items-center gap-2 rounded-full bg-white/70 p-1.5 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)] backdrop-blur-sm transition-colors hover:bg-white"
         id="profile-dropdown-trigger"
       >
         {profile.avatar_url ? (
           <img
             src={profile.avatar_url}
             alt={profile.full_name || 'Profile'}
-            className="w-8 h-8 rounded-full object-cover ring-2 ring-slate-200 group-hover:ring-accent/30 transition-all"
+            className="h-8 w-8 rounded-full object-cover ring-2 ring-[#e1e9ee] transition-all group-hover:ring-[#d5e3ff]"
           />
         ) : (
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-navy flex items-center justify-center text-white text-xs font-bold ring-2 ring-slate-200 group-hover:ring-accent/30 transition-all">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#455f87] to-[#39537a] text-xs font-bold text-white ring-2 ring-[#e1e9ee] transition-all group-hover:ring-[#d5e3ff]">
             {initials}
           </div>
         )}
         <div className="hidden lg:block text-left">
-          <p className="text-xs font-semibold text-navy leading-none">{profile.full_name || 'User'}</p>
-          <p className="text-[10px] text-slate-400 leading-none mt-0.5">{email}</p>
+          <p className="text-xs font-semibold leading-none text-[#2a3439]">{profile.full_name || 'User'}</p>
+          <p className="mt-0.5 text-[10px] leading-none text-[#717c82]">{email}</p>
         </div>
-        <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={14} className={`text-[#717c82] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {/* Dropdown Menu */}
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-200/50 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 top-full z-[100] mt-2 w-64 overflow-hidden rounded-[1.25rem] bg-[#f7f9fb] shadow-[0_30px_60px_rgba(42,52,57,0.08)] ring-1 ring-[rgba(169,180,185,0.12)] animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Header */}
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
+          <div className="bg-[#f0f4f7] px-4 py-3">
             <div className="flex items-center gap-3">
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-navy flex items-center justify-center text-white text-sm font-bold">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#455f87] to-[#39537a] text-sm font-bold text-white">
                   {initials}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-sm font-bold text-navy truncate">{profile.full_name || 'User'}</p>
-                <p className="text-xs text-slate-500 truncate">{email}</p>
+                <p className="truncate text-sm font-semibold text-[#2a3439]">{profile.full_name || 'User'}</p>
+                <p className="truncate text-xs text-[#566166]">{email}</p>
               </div>
             </div>
             {profile.role === 'admin' && (
-              <span className="inline-flex items-center gap-1 mt-2 px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-md uppercase tracking-wider">
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#455f87]">
                 <Shield size={10} /> Admin
               </span>
             )}
           </div>
 
           {/* Menu Items */}
-          <div className="py-1">
+          <div className="py-2">
             <Link
               href="/dashboard"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+              className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
             >
               <User size={16} className="text-slate-400" />
               My Dashboard
@@ -158,7 +158,7 @@ export default function ProfileDropdown() {
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
               >
                 <Shield size={16} className="text-indigo-500" />
                 Admin Panel
@@ -167,7 +167,7 @@ export default function ProfileDropdown() {
           </div>
 
           {/* Sign Out */}
-          <div className="border-t border-slate-100 py-1">
+          <div className="border-t border-[rgba(169,180,185,0.12)] py-2">
             <button
               onClick={handleSignOut}
               className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors w-full text-left"

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { buildTaskAssignmentFields } from '@/lib/task-assignment'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -25,11 +26,16 @@ export async function addTask(formData: FormData) {
 
   const newTask = {
     user_id: user.id,
-    title: formData.get('title') as string,
-    description: formData.get('description') as string,
+    title: (formData.get('title') as string).trim(),
+    description: ((formData.get('description') as string) || '').trim(),
     status: formData.get('status') as string || 'todo',
     priority: formData.get('priority') as string || 'medium',
     due_date: formData.get('dueDate') ? new Date(formData.get('dueDate') as string).toISOString() : null,
+    ...buildTaskAssignmentFields({
+      assignmentType: formData.get('assignmentType') as string,
+      assignedStaffId: formData.get('assignedStaffId') as string,
+      assignedTeamId: formData.get('assignedTeamId') as string,
+    }),
   }
 
   const { error } = await supabase.from('tasks').insert([newTask])
