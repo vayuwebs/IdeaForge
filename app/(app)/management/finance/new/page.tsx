@@ -4,7 +4,7 @@ import SubmitButton from '@/components/ui/submit-button'
 
 export default function NewTransactionPage() {
   return (
-    <div className="mx-auto min-h-screen max-w-2xl bg-background p-8">
+    <div className="mx-auto max-w-2xl bg-background p-8">
       <header className="mb-8">
         <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Add Transaction</h1>
         <p className="mt-2 max-w-xl text-base font-medium text-[#566166]">

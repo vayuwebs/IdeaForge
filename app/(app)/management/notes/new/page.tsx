@@ -30,7 +30,7 @@ export default async function NewNotePage({
   const returnTo = getReturnToPath(searchParams?.returnTo, notesHomeHref)
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl bg-background p-8">
+    <div className="mx-auto max-w-2xl bg-background p-8">
       <header className="mb-8">
         <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Create Document</h1>
         <p className="mt-2 text-base font-medium text-[#566166]">Add a new note to the knowledge layer without leaving the editorial flow.</p>

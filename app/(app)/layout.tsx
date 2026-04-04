@@ -11,11 +11,13 @@ export default function AppLayout({
 }) {
   return (
     <ActionLockProvider>
-      <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
+      <div className="h-screen bg-background text-foreground overflow-hidden">
         <Sidebar />
-        <main className="md:ml-[248px] min-h-screen flex flex-col min-w-0 overflow-x-hidden">
+        <main className="md:ml-[248px] h-screen flex flex-col min-w-0 overflow-x-hidden">
           <AppTopbar />
-          {children}
+          <div className="flex-1 overflow-y-auto">
+            {children}
+          </div>
         </main>
         <CommandCentreShortcut />
         <MobileNav />

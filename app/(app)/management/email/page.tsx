@@ -422,8 +422,8 @@ function EmailContent() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-slate-900 flex flex-col md:flex-row">
-        <div className="w-full md:w-72 bg-white border-r border-slate-200 h-screen sticky top-0 px-4 py-6 hidden md:flex flex-col">
+    <div className="h-full bg-bg text-slate-900 flex flex-col md:flex-row">
+        <div className="w-full md:w-72 bg-white border-r border-slate-200 h-full sticky top-0 px-4 py-6 hidden md:flex flex-col">
         <button
           onClick={openCompose}
           className="w-full bg-accent text-white font-medium rounded-lg py-2.5 flex items-center justify-center gap-2 mb-8 shadow-sm hover:opacity-90 transition-all"
@@ -465,7 +465,7 @@ function EmailContent() {
         </div>
       </div>
       
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-full overflow-hidden">
         <header className="px-8 py-6 flex justify-between items-center border-b border-slate-100 bg-white z-10 shrink-0">
           <h1 className="text-2xl font-extrabold text-navy tracking-tight">Inbox</h1>
           <div className="relative w-72 text-slate-400">

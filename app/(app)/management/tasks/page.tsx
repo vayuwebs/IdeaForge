@@ -74,7 +74,7 @@ export default async function TasksPage() {
     .map((task) => task.id);
 
   return (
-    <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-background p-4 md:p-6 xl:p-8">
+    <div className="flex min-w-0 flex-col overflow-x-hidden bg-background p-4 md:p-6 xl:p-8">
       <header className="mb-8 flex shrink-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Project Tasks</h1>

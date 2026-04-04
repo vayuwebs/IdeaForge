@@ -17,7 +17,7 @@ export default async function IdeasPage() {
   const ideas = evaluatedIdeas || [];
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
+    <div className="mx-auto max-w-6xl bg-background p-8">
       <header className="mb-10 flex items-end justify-between">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Evaluated Ideas</h1>

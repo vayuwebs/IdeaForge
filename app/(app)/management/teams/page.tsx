@@ -144,7 +144,7 @@ export default async function TeamsPage({
     : false;
 
   return (
-    <div className="min-h-screen bg-bg p-8 text-slate-900">
+    <div className="bg-bg p-8 text-slate-900">
       <div className="w-full max-w-none">
         <section className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

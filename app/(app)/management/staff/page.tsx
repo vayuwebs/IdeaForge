@@ -103,7 +103,7 @@ export default async function StaffPage() {
     });
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
+    <div className="mx-auto max-w-6xl bg-background p-8">
       <header className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Team People</h1>

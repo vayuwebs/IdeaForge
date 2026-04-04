@@ -271,7 +271,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-24 text-slate-900 md:pb-12">
+    <div className="bg-background pb-24 text-slate-900 md:pb-12">
       <div className="mx-auto max-w-7xl px-8 py-8">
         <section className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>

@@ -52,7 +52,7 @@ export default async function NoteDetailPage({
   const returnTo = getReturnToPath(searchParams?.returnTo, '/management/notes')
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl bg-background p-8">
+    <div className="mx-auto max-w-4xl bg-background p-8">
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <Link

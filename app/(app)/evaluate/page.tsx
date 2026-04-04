@@ -51,7 +51,7 @@ export default function EvaluatePage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-8 text-slate-900">
+    <div className="flex h-full items-center justify-center bg-background p-8 text-slate-900">
       <div className="w-full max-w-3xl overflow-hidden rounded-[1.75rem] bg-white shadow-[0_30px_70px_rgba(42,52,57,0.08)] ring-1 ring-[rgba(169,180,185,0.12)]">
         
         {/* Header Progress */}

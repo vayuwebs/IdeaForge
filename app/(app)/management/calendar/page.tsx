@@ -277,7 +277,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-slate-900 p-8 relative">
+    <div className="bg-bg text-slate-900 p-8 relative">
       <header className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-2xl font-extrabold text-navy tracking-tight">Calendar & Meet</h1>
@@ -472,7 +472,7 @@ export default function CalendarPage() {
           </div>
         </section>
 
-        <aside className="sticky top-8 rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
+        <aside className="sticky top-8 self-start rounded-[2rem] border border-slate-100 bg-white p-5 shadow-sm">
           {upcomingEvents.length > 0 && (
             <div className="mb-6 rounded-2xl bg-[#fbfaf7] p-4 ring-1 ring-[rgba(169,180,185,0.1)]">
               <div className="flex items-center gap-2 mb-3">
@@ -503,7 +503,7 @@ export default function CalendarPage() {
           </div>
 
           {selectedEvent ? (
-            <div>
+            <div className="flex min-h-0 flex-col">
               <h3 className="text-lg font-bold text-navy">{selectedEvent.summary || 'Untitled meeting'}</h3>
               <p className="text-sm text-slate-500 mt-1 font-medium">{formatEventDateTime(selectedEvent)}</p>
 
@@ -528,7 +528,7 @@ export default function CalendarPage() {
                 {prepLoading ? 'Generating Brief...' : 'Generate Prep Brief'}
               </button>
 
-              <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50 p-4 min-h-[220px]">
+              <div className="mt-5 max-h-[calc(100vh-20rem)] min-h-[220px] overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-4">
                 {prepBrief ? (
                   <pre className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 font-medium">{prepBrief}</pre>
                 ) : (

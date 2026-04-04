@@ -999,7 +999,7 @@ export default function ManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center">
+    <div className="h-full bg-background flex flex-col items-center">
       
       {/* Dynamic Header */}
       <div className="relative w-full shrink-0 overflow-hidden bg-[#e8eff3] px-8 py-8">
@@ -1025,7 +1025,7 @@ export default function ManagementPage() {
       </div>
 
       {/* Main Chat Interface */}
-      <div className="w-full max-w-4xl flex-1 flex flex-col p-8 pb-32">
+      <div className="w-full max-w-4xl flex-1 flex flex-col p-8 pb-4">
         <div 
           ref={scrollRef}
           className="flex-1 overflow-y-auto space-y-6 pb-6 no-scrollbar"
@@ -1098,7 +1098,7 @@ export default function ManagementPage() {
       </div>
 
       {/* Input Anchored Bottom */}
-      <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background to-transparent p-8 pt-0 lg:left-[248px]">
+      <div className="sticky bottom-0 w-full shrink-0 bg-gradient-to-t from-background via-background to-transparent p-8 pt-0">
         <div className="max-w-4xl mx-auto drop-shadow-xl">
           <form onSubmit={handleCommand} className="relative flex items-center rounded-[1.5rem] bg-white px-2 shadow-[0_20px_60px_rgba(42,52,57,0.06)] ring-1 ring-[rgba(169,180,185,0.12)] transition-all focus-within:ring-2 focus-within:ring-[#455f87]/15">
             <input 

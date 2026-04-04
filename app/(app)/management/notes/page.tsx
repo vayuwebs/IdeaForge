@@ -40,7 +40,7 @@ export default async function NotesPage({
     : '/management/notes';
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
+    <div className="mx-auto max-w-6xl bg-background p-8">
       <header className="mb-10 flex items-end justify-between gap-4">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Meeting Notes & Docs</h1>

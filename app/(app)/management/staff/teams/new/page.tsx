@@ -14,7 +14,7 @@ export default async function NewTeamPage() {
   )
 
   return (
-    <div className="mx-auto min-h-screen max-w-3xl bg-background p-8">
+    <div className="mx-auto max-w-3xl bg-background p-8">
       <header className="mb-8">
         <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Create Team</h1>
         <p className="mt-2 max-w-2xl text-base font-medium text-[#566166]">

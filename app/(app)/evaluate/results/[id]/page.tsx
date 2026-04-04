@@ -65,7 +65,7 @@ export default function ResultsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
+      <div className="h-full bg-bg flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-accent mx-auto mb-4" />
           <p className="text-sm font-bold text-slate-400">Loading evaluation results...</p>
@@ -76,7 +76,7 @@ export default function ResultsPage() {
 
   if (!idea) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
+      <div className="h-full bg-bg flex items-center justify-center">
         <div className="text-center">
           <AlertTriangle className="w-8 h-8 text-orange-400 mx-auto mb-4" />
           <h2 className="text-lg font-bold text-navy mb-2">Idea Not Found</h2>
@@ -128,7 +128,7 @@ export default function ResultsPage() {
   const redFlags = result.red_flags || [];
 
   return (
-    <div className="min-h-screen bg-bg pb-24 text-slate-900">
+    <div className="bg-bg pb-12 text-slate-900">
       <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md flex justify-between items-center w-full px-8 py-4 shadow-sm border-b border-slate-100">
         <div className="flex items-center gap-4">
           <Link href="/ideas" className="flex items-center text-accent font-medium hover:opacity-80 transition-all">

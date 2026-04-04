@@ -18,7 +18,7 @@ export default async function FinancePage() {
   const currency = txs[0]?.currency || 'USD';
   
   return (
-    <div className="mx-auto min-h-screen max-w-6xl bg-background p-8">
+    <div className="mx-auto max-w-6xl bg-background p-8">
       <header className="mb-8 flex items-end justify-between">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-[#2a3439]">Finance Dashboard</h1>
