@@ -1,5 +1,6 @@
 import Sidebar from '@/components/layout/Sidebar'
 import MobileNav from '@/components/layout/MobileNav'
+import CommandCentreShortcut from '@/components/layout/CommandCentreShortcut'
 
 export default function AppLayout({
   children,
@@ -12,6 +13,7 @@ export default function AppLayout({
       <main className="md:ml-[248px] min-h-screen flex flex-col min-w-0 overflow-x-hidden">
         {children}
       </main>
+      <CommandCentreShortcut />
       <MobileNav />
     </div>
   )

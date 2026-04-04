@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Mail, Calendar, CheckSquare, Loader2, Sparkles, User, Fingerprint, FileText, History, X } from 'lucide-react';
+import { getCommandTaskDescription, getCommandTaskTitle } from '@/lib/command-task';
 
 function createThreadId() {
   if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
@@ -844,12 +845,13 @@ export default function ManagementPage() {
 
     setActionState({ status: 'working', message: verb });
     try {
+      const normalizedTitle = getCommandTaskTitle(parsed);
       const body = {
         id: parsed.data.selectedTaskId || null,
-        title: parsed.data.title || parsed.originalCommand || 'Untitled Task',
+        title: normalizedTitle,
         priority: parsed.data.priority || 'medium',
         dueDate: parsed.data.dueDate || null,
-        description: parsed.data.description || parsed.originalCommand || '',
+        description: getCommandTaskDescription(parsed, normalizedTitle),
         status: parsed.data.status || 'todo',
       };
 
