@@ -24,7 +24,6 @@ export function getSidebarLinks(role: AppRole): NavigationItem[] {
       { href: '/management/finance', label: 'Finance', icon: 'banknote' },
       { href: '/management/email', label: 'Email', icon: 'mail' },
       { href: '/management', label: 'Command Centre', icon: 'settings' },
-      { href: '/admin', label: 'Admin Panel', icon: 'shield' },
     ];
   }
 

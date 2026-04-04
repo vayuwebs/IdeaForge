@@ -5,6 +5,9 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { getAccessContext } from '@/lib/access';
 import { syncUserWorkspaceAccess } from '@/lib/invitations';
 import { getActiveWorkspaceId } from '@/lib/workspaces';
+import { isMissingRelationError } from '@/lib/supabase-schema';
+import { TeamChatPanel } from '@/components/teams/TeamChatPanel';
+import { TeamFormSubmitButton } from '@/components/teams/TeamFormSubmitButton';
 import {
   assignMemberToTeam,
   createWorkspaceTeam,
@@ -15,10 +18,41 @@ import {
   updateWorkspaceMemberRole,
 } from './actions';
 
+function getTeamsErrorMessage(error?: string) {
+  if (!error) return null;
+
+  switch (error) {
+    case 'invite-created-but-email-not-sent':
+      return 'The invite record was created, but no email was sent. Connect a working Google sending account before inviting members by email.';
+    case 'duplicate-team':
+      return 'A team with this name already exists in this workspace. Use a different team name or update the existing team instead.';
+    case 'team-required-for-manager-invite':
+      return 'Managers must choose one of their teams when sending an invite.';
+    case 'missing-team-message-fields':
+      return 'Add a message before sending it to the team chat.';
+    case 'team-chat-readonly':
+      return 'This team chat is read-only for your current role. Ask a manager or admin if you need posting access.';
+    case 'team-chat-not-configured':
+      return 'Team chat is ready in the app, but the database table is not configured yet. Run the latest Supabase setup SQL and refresh this page.';
+    case 'team-message-send-failed':
+      return 'The message could not be sent right now. Please try again.';
+    default:
+      return `Team action failed with code: ${error}`;
+  }
+}
+
+function getTeamsSuccessMessage(success?: string) {
+  if (success === 'team-created') return 'Team created successfully.';
+  if (success === 'invite-created') {
+    return 'Invite created successfully. The invited user will join the workspace automatically on login.';
+  }
+  return null;
+}
+
 export default async function TeamsPage({
   searchParams,
 }: {
-  searchParams?: { error?: string; success?: string; team?: string }
+  searchParams?: { error?: string; success?: string; team?: string };
 }) {
   const supabase = createClient();
   const {
@@ -33,41 +67,23 @@ export default async function TeamsPage({
   await syncUserWorkspaceAccess(admin as any, user);
   const access = await getAccessContext(supabase, user);
   const workspaceId = await getActiveWorkspaceId(supabase, user.id);
-
   const canViewWorkspaceData = access.canManageTeams || access.canManageWorkspace || access.role === 'owner' || access.role === 'admin';
+
   const [{ data: teams }, { data: workspaceMembers }, { data: invites }, { data: profiles }, { data: teamMembers }] = await Promise.all([
     workspaceId && canViewWorkspaceData
-      ? admin
-          .from('teams')
-          .select('id,name,slug,description,manager_id,created_at')
-          .eq('workspace_id', workspaceId)
-          .order('created_at', { ascending: false })
+      ? admin.from('teams').select('id,name,slug,description,manager_id,created_at').eq('workspace_id', workspaceId).order('created_at', { ascending: false })
       : Promise.resolve({ data: [] as any[] }),
     workspaceId && canViewWorkspaceData
-      ? admin
-          .from('workspace_members')
-          .select('user_id,role,status')
-          .eq('workspace_id', workspaceId)
-          .eq('status', 'active')
+      ? admin.from('workspace_members').select('user_id,role,status').eq('workspace_id', workspaceId).eq('status', 'active')
       : Promise.resolve({ data: [] as any[] }),
     workspaceId && access.canManageWorkspace
-      ? admin
-          .from('workspace_invites')
-          .select('id,email,role,status,team_id,created_at')
-          .eq('workspace_id', workspaceId)
-          .order('created_at', { ascending: false })
-          .limit(10)
+      ? admin.from('workspace_invites').select('id,email,role,status,team_id,created_at').eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(10)
       : Promise.resolve({ data: [] as any[] }),
     canViewWorkspaceData
-      ? admin
-          .from('profiles')
-          .select('id,full_name,role')
-          .order('full_name', { ascending: true })
+      ? admin.from('profiles').select('id,full_name,role').order('full_name', { ascending: true })
       : Promise.resolve({ data: [] as any[] }),
     workspaceId && canViewWorkspaceData
-      ? admin
-          .from('team_members')
-          .select('team_id,user_id,role')
+      ? admin.from('team_members').select('team_id,user_id,role')
       : Promise.resolve({ data: [] as any[] }),
   ]);
 
@@ -77,18 +93,10 @@ export default async function TeamsPage({
   const profileList = profiles || [];
   const teamMemberList = teamMembers || [];
   const authUsers = canViewWorkspaceData
-    ? await Promise.all(
-        memberList.map(async (member) => {
-          const result = await admin.auth.admin.getUserById(member.user_id);
-          return result.data.user || null;
-        })
-      )
+    ? await Promise.all(memberList.map(async (member) => (await admin.auth.admin.getUserById(member.user_id)).data.user || null))
     : [];
 
-  const teamList = canViewWorkspaceData
-    ? allTeams
-    : allTeams.filter((team) => access.teams.some((memberTeam) => memberTeam.id === team.id));
-
+  const teamList = canViewWorkspaceData ? allTeams : allTeams.filter((team) => access.teams.some((memberTeam) => memberTeam.id === team.id));
   const profileMap = new Map(profileList.map((profile) => [profile.id, profile]));
   const authUserMap = new Map(authUsers.filter(Boolean).map((authUser) => [authUser!.id, authUser!]));
 
@@ -96,31 +104,11 @@ export default async function TeamsPage({
     const profile = profileMap.get(memberUserId);
     const authUser = authUserMap.get(memberUserId);
     const email = authUser?.email || '';
-    const displayName =
-      profile?.full_name ||
-      authUser?.user_metadata?.full_name ||
-      authUser?.user_metadata?.name ||
-      (email ? email.split('@')[0] : '') ||
-      'Workspace member';
-
-    return {
-      profile,
-      authUser,
-      email,
-      displayName,
-    };
+    const displayName = profile?.full_name || authUser?.user_metadata?.full_name || authUser?.user_metadata?.name || (email ? email.split('@')[0] : '') || 'Workspace member';
+    return { profile, authUser, email, displayName };
   }
 
-  const memberOptions = memberList
-    .map((member) => {
-      const display = getMemberDisplay(member.user_id);
-      return {
-        ...member,
-        ...display,
-      };
-    })
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
-
+  const memberOptions = memberList.map((member) => ({ ...member, ...getMemberDisplay(member.user_id) })).sort((a, b) => a.displayName.localeCompare(b.displayName));
   const teamMembersByTeamId = new Map<string, typeof teamMemberList>();
   for (const membership of teamMemberList) {
     const existing = teamMembersByTeamId.get(membership.team_id) || [];
@@ -131,77 +119,58 @@ export default async function TeamsPage({
   const roleLabel = access.role.charAt(0).toUpperCase() + access.role.slice(1);
   const selectedTeamId = searchParams?.team || teamList[0]?.id || null;
   const selectedTeam = selectedTeamId ? teamList.find((team) => team.id === selectedTeamId) || null : null;
+  const selectedTeamAccess = selectedTeam ? access.teams.find((team) => team.id === selectedTeam.id) || null : null;
   const selectedTeamManager = selectedTeam?.manager_id ? getMemberDisplay(selectedTeam.manager_id) : null;
-  const selectedTeamMembers = selectedTeam
-    ? (teamMembersByTeamId.get(selectedTeam.id) || []).filter((membership) =>
-        memberList.some((member) => member.user_id === membership.user_id)
-      )
-    : [];
-  const canManageSelectedTeam = selectedTeam
-    ? access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(selectedTeam.id)
-    : false;
+  const selectedTeamMembers = selectedTeam ? (teamMembersByTeamId.get(selectedTeam.id) || []).filter((membership) => memberList.some((member) => member.user_id === membership.user_id)) : [];
+  const canManageSelectedTeam = selectedTeam ? access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(selectedTeam.id) : false;
+  const canViewSelectedTeamChat = Boolean(selectedTeam && (access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(selectedTeam.id) || selectedTeamAccess));
+  const canSendSelectedTeamChat = Boolean(selectedTeam && (access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(selectedTeam.id) || (selectedTeamAccess && selectedTeamAccess.role !== 'viewer')));
+
+  let selectedTeamMessages: Array<{ id: string; user_id: string; body: string; created_at: string | null; authorName: string }> = [];
+  let isTeamChatConfigured = true;
+  let teamChatLoadError: string | null = null;
+
+  if (workspaceId && selectedTeam && canViewSelectedTeamChat) {
+    const { data, error } = await admin.from('team_messages').select('id,user_id,body,created_at').eq('workspace_id', workspaceId).eq('team_id', selectedTeam.id).order('created_at', { ascending: true }).limit(50);
+    if (error) {
+      if (isMissingRelationError(error, 'team_messages')) {
+        isTeamChatConfigured = false;
+      } else {
+        console.error('Load team chat error', error);
+        teamChatLoadError = 'Team chat could not be loaded right now.';
+      }
+    } else {
+      selectedTeamMessages = (data || []).map((message) => ({ ...message, authorName: getMemberDisplay(message.user_id).displayName }));
+    }
+  }
+
+  const pendingInviteCount = inviteList.filter((invite) => invite.status === 'pending').length;
+  const errorMessage = getTeamsErrorMessage(searchParams?.error);
+  const successMessage = getTeamsSuccessMessage(searchParams?.success);
 
   return (
     <div className="min-h-screen bg-bg p-8 text-slate-900">
       <div className="mx-auto max-w-6xl">
-        <section className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Workspace Teams</p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy">Build the role-based operating layer</h1>
-              <p className="mt-4 text-sm leading-7 text-slate-600">
-                Create teams, assign managers, invite workspace members, and attach people to the right execution stream.
-                This is the layer that drives manager dashboards, member views, and team-level task ownership.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-slate-50 px-5 py-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Current Access</p>
-              <p className="mt-2 text-lg font-semibold text-navy">{roleLabel}</p>
-              <p className="text-sm text-slate-500">{access.workspace?.name || 'Personal Workspace'}</p>
-            </div>
+        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Team Management</p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy">Teams</h1>
+            <p className="mt-4 text-sm leading-7 text-slate-600">Create teams, assign managers, invite workspace members, and keep delivery conversations inside each team thread.</p>
           </div>
-          {searchParams?.error && (
-            <div className="mt-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-              {searchParams.error === 'invite-created-but-email-not-sent'
-                ? 'The invite record was created, but no email was sent. Connect a working Google sending account before inviting members by email.'
-                : searchParams.error === 'duplicate-team'
-                  ? 'A team with this name already exists in this workspace. Use a different team name or update the existing team instead.'
-                  : searchParams.error === 'team-required-for-manager-invite'
-                    ? 'Managers must choose one of their teams when sending an invite.'
-                    : `Team action failed with code: ${searchParams.error}`}
-            </div>
-          )}
-          {searchParams?.success === 'team-created' && (
-            <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-              Team created successfully.
-            </div>
-          )}
-          {searchParams?.success === 'invite-created' && (
-            <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-              Invite created successfully. The invited user will join the workspace automatically on login.
-            </div>
-          )}
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Current Access</p>
+            <p className="mt-2 text-lg font-semibold text-navy">{roleLabel}</p>
+            <p className="text-sm text-slate-500">{access.workspace?.name || 'Personal Workspace'}</p>
+          </div>
         </section>
 
+        {errorMessage && <div className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{errorMessage}</div>}
+        {successMessage && <div className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">{successMessage}</div>}
+
         <section className="mt-8 grid gap-6 md:grid-cols-3">
-          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <Building2 className="h-6 w-6 text-accent" />
-            <h2 className="mt-4 text-lg font-bold text-navy">Teams</h2>
-            <p className="mt-2 text-3xl font-bold text-navy">{teamList.length}</p>
-            <p className="mt-2 text-sm leading-7 text-slate-600">Function-based groups that own delivery and coordination.</p>
-          </div>
-          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <Users className="h-6 w-6 text-accent" />
-            <h2 className="mt-4 text-lg font-bold text-navy">Active Members</h2>
-            <p className="mt-2 text-3xl font-bold text-navy">{memberList.length}</p>
-            <p className="mt-2 text-sm leading-7 text-slate-600">Authenticated users already inside this workspace.</p>
-          </div>
-          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <MailPlus className="h-6 w-6 text-accent" />
-            <h2 className="mt-4 text-lg font-bold text-navy">Pending Invites</h2>
-            <p className="mt-2 text-3xl font-bold text-navy">{inviteList.filter((invite) => invite.status === 'pending').length}</p>
-            <p className="mt-2 text-sm leading-7 text-slate-600">People invited to join the workspace or a team.</p>
-          </div>
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"><Building2 className="h-6 w-6 text-accent" /><h2 className="mt-4 text-lg font-bold text-navy">Teams</h2><p className="mt-2 text-3xl font-bold text-navy">{teamList.length}</p><p className="mt-2 text-sm leading-7 text-slate-600">Function-based groups that own delivery and coordination.</p></div>
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"><Users className="h-6 w-6 text-accent" /><h2 className="mt-4 text-lg font-bold text-navy">Active Members</h2><p className="mt-2 text-3xl font-bold text-navy">{memberList.length}</p><p className="mt-2 text-sm leading-7 text-slate-600">Authenticated users already inside this workspace.</p></div>
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"><MailPlus className="h-6 w-6 text-accent" /><h2 className="mt-4 text-lg font-bold text-navy">Pending Invites</h2><p className="mt-2 text-3xl font-bold text-navy">{pendingInviteCount}</p><p className="mt-2 text-sm leading-7 text-slate-600">People invited to join the workspace or a team.</p></div>
         </section>
 
         {(access.canManageTeams || access.canManageWorkspace) && (
@@ -223,18 +192,12 @@ export default async function TeamsPage({
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Manager</label>
                     <select name="managerUserId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                       <option value="">Assign later</option>
-                      {memberOptions.map((member) => (
-                        <option key={member.user_id} value={member.user_id}>
-                          {member.displayName} - {member.role}
-                        </option>
-                      ))}
+                      {memberOptions.map((member) => <option key={member.user_id} value={member.user_id}>{member.displayName} - {member.role}</option>)}
                     </select>
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Create Team
-                  </button>
+                  <TeamFormSubmitButton label="Create Team" pendingLabel="Creating..." />
                 </div>
               </form>
             )}
@@ -242,12 +205,7 @@ export default async function TeamsPage({
             {(access.canManageWorkspace || access.canManageTeams) && (
               <form action={inviteWorkspaceMember} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <h2 className="text-xl font-bold text-navy">Invite Member</h2>
-                <p className="mt-2 text-sm leading-7 text-slate-600">
-                  Create a workspace invite that will be accepted automatically when that user logs in.
-                  {access.canManageWorkspace
-                    ? ' Owners and admins can invite people across the full workspace.'
-                    : ' Managers can invite people directly into the teams they manage.'}
-                </p>
+                <p className="mt-2 text-sm leading-7 text-slate-600">Create a workspace invite that will be accepted automatically when that user logs in.{access.canManageWorkspace ? ' Owners and admins can invite people across the full workspace.' : ' Managers can invite people directly into the teams they manage.'}</p>
                 <div className="mt-6 space-y-4">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Email</label>
@@ -257,36 +215,20 @@ export default async function TeamsPage({
                     <div>
                       <label className="mb-2 block text-sm font-medium text-[#2a3439]">Workspace Role</label>
                       <select name="role" defaultValue="member" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                        {access.canManageWorkspace ? (
-                          <>
-                            <option value="member">Member</option>
-                            <option value="manager">Manager</option>
-                            <option value="viewer">Viewer</option>
-                            <option value="admin">Admin</option>
-                          </>
-                        ) : (
-                          <>
-                            <option value="member">Member</option>
-                            <option value="viewer">Viewer</option>
-                          </>
-                        )}
+                        {access.canManageWorkspace ? <><option value="member">Member</option><option value="manager">Manager</option><option value="viewer">Viewer</option><option value="admin">Admin</option></> : <><option value="member">Member</option><option value="viewer">Viewer</option></>}
                       </select>
                     </div>
                     <div>
                       <label className="mb-2 block text-sm font-medium text-[#2a3439]">Suggested Team</label>
                       <select name="teamId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                         <option value="">No team yet</option>
-                        {teamList.map((team) => (
-                          <option key={team.id} value={team.id}>{team.name}</option>
-                        ))}
+                        {teamList.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
                       </select>
                     </div>
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Save Invite
-                  </button>
+                  <TeamFormSubmitButton label="Save Invite" pendingLabel="Saving..." />
                 </div>
               </form>
             )}
@@ -298,82 +240,49 @@ export default async function TeamsPage({
             <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
               <h2 className="text-xl font-bold text-navy">Current Teams</h2>
               <div className="mt-6 space-y-3">
-                {teamList.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No teams created yet.</div>
-                ) : (
-                  teamList.map((team) => {
-                    const manager = team.manager_id ? getMemberDisplay(team.manager_id) : null;
-                    const isSelected = selectedTeam?.id === team.id;
-
-                    return (
-                      <Link
-                        key={team.id}
-                        href={`/management/teams?team=${team.id}`}
-                        className={`flex items-center justify-between rounded-2xl px-5 py-4 text-sm transition-colors ${
-                          isSelected
-                            ? 'bg-[#455f87] text-white shadow-sm'
-                            : 'bg-slate-50 text-navy hover:bg-slate-100'
-                        }`}
-                      >
-                        <div>
-                          <p className="text-base font-semibold">{team.name}</p>
-                          <p className={`mt-1 text-xs ${isSelected ? 'text-slate-100' : 'text-slate-500'}`}>
-                            {manager?.displayName || 'No manager assigned'}
-                          </p>
-                        </div>
-                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isSelected ? 'bg-white/15 text-white' : 'bg-white text-[#455f87]'}`}>
-                          View
-                        </span>
-                      </Link>
-                    );
-                  })
-                )}
+                {teamList.length === 0 ? <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No teams created yet.</div> : teamList.map((team) => {
+                  const manager = team.manager_id ? getMemberDisplay(team.manager_id) : null;
+                  const isSelected = selectedTeam?.id === team.id;
+                  return (
+                    <Link key={team.id} href={`/management/teams?team=${team.id}`} className={`flex items-center justify-between rounded-2xl px-5 py-4 text-sm transition-colors ${isSelected ? 'bg-[#455f87] text-white shadow-sm' : 'bg-slate-50 text-navy hover:bg-slate-100'}`}>
+                      <div>
+                        <p className="text-base font-semibold">{team.name}</p>
+                        <p className={`mt-1 text-xs ${isSelected ? 'text-slate-100' : 'text-slate-500'}`}>{manager?.displayName || 'No manager assigned'}</p>
+                      </div>
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isSelected ? 'bg-white/15 text-white' : 'bg-white text-[#455f87]'}`}>View</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
             <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
               <h2 className="text-xl font-bold text-navy">Team Details</h2>
-              {!selectedTeam ? (
-                <div className="mt-6 rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">
-                  Select a team name to view members, manager details, and team settings.
-                </div>
-              ) : (
+              {!selectedTeam ? <div className="mt-6 rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">Select a team name to view members, manager details, and team settings.</div> : (
                 <div className="mt-6">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <h3 className="text-lg font-semibold text-navy">{selectedTeam.name}</h3>
                       <p className="mt-1 text-sm text-slate-500">{selectedTeam.description || 'No description added yet.'}</p>
                     </div>
-                    <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">
-                      {selectedTeamManager?.displayName || 'No manager'}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMembers.length} members</span>
+                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMessages.length} chat messages</span>
+                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamManager?.displayName || 'No manager'}</span>
+                    </div>
                   </div>
 
                   <div className="mt-4 space-y-3">
-                    {selectedTeamMembers.length === 0 ? (
-                      <div className="text-sm text-slate-500">No members assigned yet.</div>
-                    ) : (
-                      selectedTeamMembers.map((membership) => (
-                        <div key={`${selectedTeam.id}-${membership.user_id}`} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                          <div>
-                            <p className="text-sm font-semibold text-navy">{getMemberDisplay(membership.user_id).displayName}</p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              {getMemberDisplay(membership.user_id).email || 'Email not available'}
-                            </p>
-                            <p className="text-xs text-slate-500">Team role: {membership.role}</p>
-                          </div>
-                          {canManageSelectedTeam && (
-                            <form action={removeTeamMember}>
-                              <input type="hidden" name="teamId" value={selectedTeam.id} />
-                              <input type="hidden" name="memberUserId" value={membership.user_id} />
-                              <button type="submit" className="rounded-lg border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
-                                Remove
-                              </button>
-                            </form>
-                          )}
+                    {selectedTeamMembers.length === 0 ? <div className="text-sm text-slate-500">No members assigned yet.</div> : selectedTeamMembers.map((membership) => (
+                      <div key={`${selectedTeam.id}-${membership.user_id}`} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
+                        <div>
+                          <p className="text-sm font-semibold text-navy">{getMemberDisplay(membership.user_id).displayName}</p>
+                          <p className="mt-1 text-xs text-slate-400">{getMemberDisplay(membership.user_id).email || 'Email not available'}</p>
+                          <p className="text-xs text-slate-500">Team role: {membership.role}</p>
                         </div>
-                      ))
-                    )}
+                        {canManageSelectedTeam && <form action={removeTeamMember}><input type="hidden" name="teamId" value={selectedTeam.id} /><input type="hidden" name="memberUserId" value={membership.user_id} /><TeamFormSubmitButton label="Remove" pendingLabel="Removing..." variant="danger" fullWidthMobile={false} className="rounded-lg px-3 py-1.5 text-xs font-semibold" /></form>}
+                      </div>
+                    ))}
                   </div>
 
                   {canManageSelectedTeam && (
@@ -383,18 +292,12 @@ export default async function TeamsPage({
                         <input name="name" defaultValue={selectedTeam.name} className="rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" />
                         <select name="managerUserId" defaultValue={selectedTeam.manager_id || ''} className="rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                           <option value="">No manager</option>
-                          {memberOptions.map((member) => (
-                            <option key={member.user_id} value={member.user_id}>
-                              {member.displayName}
-                            </option>
-                          ))}
+                          {memberOptions.map((member) => <option key={member.user_id} value={member.user_id}>{member.displayName}</option>)}
                         </select>
                       </div>
                       <textarea name="description" rows={2} defaultValue={selectedTeam.description || ''} className="w-full rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" />
                       <div className="flex justify-end">
-                        <button type="submit" className="rounded-xl bg-[#455f87] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                          Update Team
-                        </button>
+                        <TeamFormSubmitButton label="Update Team" pendingLabel="Updating..." />
                       </div>
                     </form>
                   )}
@@ -404,10 +307,7 @@ export default async function TeamsPage({
 
             {canViewWorkspaceData && (
               <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <Users className="h-5 w-5 text-accent" />
-                  <h2 className="text-xl font-bold text-navy">Workspace Members</h2>
-                </div>
+                <div className="flex items-center gap-3"><Users className="h-5 w-5 text-accent" /><h2 className="text-xl font-bold text-navy">Workspace Members</h2></div>
                 <div className="mt-6 space-y-3">
                   {memberOptions.map((member) => (
                     <div key={member.user_id} className="rounded-2xl bg-slate-50 px-4 py-4">
@@ -418,33 +318,27 @@ export default async function TeamsPage({
                           <p className="mt-1 text-xs text-slate-500">Current role: {member.role}</p>
                         </div>
                         {access.canManageWorkspace ? (
-                          <div className="flex flex-col gap-2 sm:flex-row">
-                            <form action={updateWorkspaceMemberRole} className="flex gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                            <form action={updateWorkspaceMemberRole} className="flex flex-col gap-2 sm:flex-row">
                               <input type="hidden" name="memberUserId" value={member.user_id} />
-                              <select name="role" defaultValue={member.role} className="rounded-xl bg-white px-3 py-2 text-sm text-[#2a3439] ring-1 ring-[rgba(169,180,185,0.12)] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                              <select name="role" defaultValue={member.role} className="w-full rounded-xl bg-white px-3 py-2 text-sm text-[#2a3439] ring-1 ring-[rgba(169,180,185,0.12)] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15 sm:w-auto">
                                 <option value="owner">Owner</option>
                                 <option value="admin">Admin</option>
                                 <option value="manager">Manager</option>
                                 <option value="member">Member</option>
                                 <option value="viewer">Viewer</option>
                               </select>
-                              <button type="submit" className="rounded-xl bg-[#455f87] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                                Save Role
-                              </button>
+                              <TeamFormSubmitButton label="Save Role" pendingLabel="Saving..." className="px-3 py-2" />
                             </form>
                             {member.user_id !== user.id && (
-                              <form action={removeWorkspaceMember}>
+                              <form action={removeWorkspaceMember} className="w-full sm:w-auto">
                                 <input type="hidden" name="memberUserId" value={member.user_id} />
-                                <button type="submit" className="rounded-xl border border-red-100 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
-                                  Remove
-                                </button>
+                                <TeamFormSubmitButton label="Remove" pendingLabel="Removing..." variant="danger" className="px-3 py-2" />
                               </form>
                             )}
                           </div>
                         ) : (
-                          <div className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-slate-500 ring-1 ring-[rgba(169,180,185,0.12)]">
-                            Visible to managers for team planning
-                          </div>
+                          <div className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-slate-500 ring-1 ring-[rgba(169,180,185,0.12)]">Visible to managers for team planning</div>
                         )}
                       </div>
                     </div>
@@ -455,6 +349,16 @@ export default async function TeamsPage({
           </div>
 
           <div className="space-y-6">
+            <TeamChatPanel
+              selectedTeam={selectedTeam ? { id: selectedTeam.id, name: selectedTeam.name } : null}
+              messages={selectedTeamMessages}
+              currentUserId={user.id}
+              canView={canViewSelectedTeamChat}
+              canSend={canSendSelectedTeamChat}
+              isConfigured={isTeamChatConfigured}
+              loadError={teamChatLoadError}
+            />
+
             {access.canManageTeams && (
               <form action={assignMemberToTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
                 <h2 className="text-xl font-bold text-navy">Assign Member To Team</h2>
@@ -463,20 +367,14 @@ export default async function TeamsPage({
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Member</label>
                     <select name="memberUserId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                       <option value="" disabled>Select a workspace member</option>
-                      {memberOptions.map((member) => (
-                        <option key={member.user_id} value={member.user_id}>
-                          {member.displayName} - {member.role}
-                        </option>
-                      ))}
+                      {memberOptions.map((member) => <option key={member.user_id} value={member.user_id}>{member.displayName} - {member.role}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team</label>
                     <select name="teamId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
                       <option value="" disabled>Select a team</option>
-                      {teamList.map((team) => (
-                        <option key={team.id} value={team.id}>{team.name}</option>
-                      ))}
+                      {teamList.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
                     </select>
                   </div>
                   <div>
@@ -489,29 +387,20 @@ export default async function TeamsPage({
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end">
-                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                    Assign Member
-                  </button>
+                  <TeamFormSubmitButton label="Assign Member" pendingLabel="Assigning..." />
                 </div>
               </form>
             )}
 
             <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-              <div className="flex items-center gap-3">
-                <Shield className="h-5 w-5 text-accent" />
-                <h2 className="text-xl font-bold text-navy">Recent Invites</h2>
-              </div>
+              <div className="flex items-center gap-3"><Shield className="h-5 w-5 text-accent" /><h2 className="text-xl font-bold text-navy">Recent Invites</h2></div>
               <div className="mt-6 space-y-3">
-                {inviteList.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No invites sent yet.</div>
-                ) : (
-                  inviteList.map((invite) => (
-                    <div key={invite.id} className="rounded-2xl bg-slate-50 px-4 py-4">
-                      <p className="text-sm font-semibold text-navy">{invite.email}</p>
-                      <p className="mt-1 text-xs text-slate-500">{invite.role} - {invite.status}</p>
-                    </div>
-                  ))
-                )}
+                {inviteList.length === 0 ? <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No invites sent yet.</div> : inviteList.map((invite) => (
+                  <div key={invite.id} className="rounded-2xl bg-slate-50 px-4 py-4">
+                    <p className="text-sm font-semibold text-navy">{invite.email}</p>
+                    <p className="mt-1 text-xs text-slate-500">{invite.role} - {invite.status}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

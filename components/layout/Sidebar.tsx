@@ -161,7 +161,9 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="fixed left-0 top-0 z-50 hidden h-screen w-[248px] flex-col bg-[#f0f4f7] px-5 py-6 text-[#2a3439] md:flex">
+    <aside
+      className="no-scrollbar fixed left-0 top-0 z-50 hidden h-screen w-[248px] overflow-y-auto bg-[#f0f4f7] px-5 py-6 text-[#2a3439] md:flex md:flex-col"
+    >
       <div className="mb-10 px-2">
         <div className="mb-2 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#455f87] to-[#39537a] text-white shadow-[0_18px_40px_rgba(69,95,135,0.15)]">
@@ -231,7 +233,7 @@ export default function Sidebar() {
           {roleLabel} View
         </p>
       </div>
-      <nav className="flex-1 space-y-1.5">
+      <nav className="flex-1 space-y-1.5 pb-4">
         {links.map((link) => {
           const isActive = isLinkActive(link.href);
           const Icon = iconMap[link.icon as keyof typeof iconMap];

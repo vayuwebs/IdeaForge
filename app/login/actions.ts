@@ -1,7 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import {
+  SELECTED_BILLING_COOKIE,
+  SELECTED_PLAN_COOKIE,
+  readBillingSelectionFromCookies,
+} from '@/lib/billing/selection'
+import { upsertWorkspaceSubscription } from '@/lib/billing/workspace-billing'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getAccessContext, getDefaultRouteForRole } from '@/lib/access'
@@ -33,7 +40,23 @@ export async function login(formData: FormData) {
   if (authData.user) {
     const admin = createAdminClient()
     await ensureProfile(admin as any, authData.user)
-    await syncUserWorkspaceAccess(admin as any, authData.user)
+    const workspaceState = await syncUserWorkspaceAccess(admin as any, authData.user)
+    const cookieStore = cookies()
+    const selection = readBillingSelectionFromCookies(cookieStore)
+
+    if (selection && workspaceState.workspaceId) {
+      await upsertWorkspaceSubscription(admin as any, {
+        workspaceId: workspaceState.workspaceId,
+        userId: authData.user.id,
+        planId: selection.planId,
+        billingCycle: selection.billingCycle,
+        status: 'pending',
+      })
+
+      cookieStore.set(SELECTED_PLAN_COOKIE, '', { path: '/', maxAge: 0, sameSite: 'lax' })
+      cookieStore.set(SELECTED_BILLING_COOKIE, '', { path: '/', maxAge: 0, sameSite: 'lax' })
+    }
+
     const access = await getAccessContext(supabase, authData.user)
     const next = getSafeNextPath(formData.get('next') as string | null)
     revalidatePath('/', 'layout')

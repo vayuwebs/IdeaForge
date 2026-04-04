@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Shield, ChevronDown, Building2 } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, Building2, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import type { AppRole } from '@/lib/access';
 
@@ -180,6 +180,16 @@ export default function ProfileDropdown() {
               <User size={16} className="text-slate-400" />
               My Dashboard
             </Link>
+            {canAccessAdmin && (
+              <Link
+                href="/billing"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
+              >
+                <CreditCard size={16} className="text-slate-400" />
+                Billing
+              </Link>
+            )}
             {canAccessAdmin && (
               <Link
                 href="/admin"
