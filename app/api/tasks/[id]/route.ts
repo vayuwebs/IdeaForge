@@ -6,6 +6,7 @@ import { syncUserWorkspaceAccess } from '@/lib/invitations';
 import { getActiveWorkspaceId } from '@/lib/workspaces';
 import { canDeleteTask, canUpdateTask } from '@/lib/task-access';
 import { buildTaskAssignmentFields } from '@/lib/task-assignment';
+import { updateTaskWithSchemaFallback } from '@/lib/supabase-schema';
 
 async function loadTask(admin: any, workspaceId: string, id: string) {
   const { data, error } = await admin
@@ -71,13 +72,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ success: false, error: 'No task updates were provided.' }, { status: 400 });
     }
 
-    const { data, error } = await admin
-      .from('tasks')
-      .update(updates)
-      .eq('workspace_id', workspaceId)
-      .eq('id', params.id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await updateTaskWithSchemaFallback(admin, params.id, workspaceId, updates);
 
     if (error) throw new Error(error.message);
     if (!data) {
