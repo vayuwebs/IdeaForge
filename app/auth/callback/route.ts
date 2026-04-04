@@ -4,12 +4,14 @@ import { createClient } from '@/lib/supabase/server'
 import { ensureProfile } from '@/lib/profiles'
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { getAccessContext, getDefaultRouteForRole } from '@/lib/access'
+import { syncUserWorkspaceAccess } from '@/lib/invitations'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
   // if "next" is in param, use it as the redirect URL
-  const next = searchParams.get('next') ?? '/'
+  const requestedNext = searchParams.get('next')
 
   if (code) {
     const supabase = createClient()
@@ -24,6 +26,7 @@ export async function GET(request: Request) {
           const admin = createAdminClient()
 
           await ensureProfile(admin as any, user)
+          await syncUserWorkspaceAccess(admin as any, user)
 
           const provider = user.app_metadata?.provider
           const googleTokens = await getGoogleTokensFromSupabaseSession(supabase)
@@ -92,6 +95,9 @@ export async function GET(request: Request) {
           console.error('Post-login Google sync bootstrap failed:', syncError)
         }
       }
+
+      const access = await getAccessContext(supabase, user)
+      const next = requestedNext ?? getDefaultRouteForRole(access.role)
 
       return NextResponse.redirect(`${origin}${next}`)
     }

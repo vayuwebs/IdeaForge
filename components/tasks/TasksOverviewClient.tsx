@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AlertTriangle, CheckCircle2, Clock3, Filter, Search, Sparkles, Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -43,10 +43,16 @@ export default function TasksOverviewClient({
   tasks,
   staff,
   teams,
+  canCreateTasks,
+  updatableTaskIds,
+  deletableTaskIds,
 }: {
   tasks: TaskRecord[];
   staff: StaffRecord[];
   teams: TeamRecord[];
+  canCreateTasks: boolean;
+  updatableTaskIds: string[];
+  deletableTaskIds: string[];
 }) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
@@ -142,7 +148,7 @@ export default function TasksOverviewClient({
   const assignmentOptions = ['All Assignments', 'Team', 'Team Member', 'Individual', 'Unassigned'];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-8 overflow-x-hidden">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-[1.5rem] bg-white p-5 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
           <div className="flex items-center justify-between">
@@ -205,26 +211,26 @@ export default function TasksOverviewClient({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-        <div className="min-h-0 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative flex-1">
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+        <div className="min-h-0 min-w-0 overflow-hidden rounded-[1.75rem] bg-white p-4 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)] md:p-5">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+            <div className="relative min-w-0">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search tasks by title, description, status, priority, or assignee..."
-                className="w-full rounded-full bg-[#f0f4f7] py-2.5 pl-10 pr-4 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                className="w-full min-w-0 rounded-full bg-[#f0f4f7] py-2.5 pl-10 pr-4 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
               />
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <div className="relative">
                 <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <select
                   value={statusFilter}
                   onChange={(event) => setStatusFilter(event.target.value)}
-                  className="rounded-xl bg-[#f0f4f7] py-2.5 pl-10 pr-8 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  className="w-full min-w-0 rounded-xl bg-[#f0f4f7] py-2.5 pl-10 pr-8 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
                 >
                   {statusOptions.map((option) => (
                     <option key={option} value={option}>
@@ -236,7 +242,7 @@ export default function TasksOverviewClient({
               <select
                 value={priorityFilter}
                 onChange={(event) => setPriorityFilter(event.target.value)}
-                className="rounded-xl bg-[#f0f4f7] px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                className="w-full min-w-0 rounded-xl bg-[#f0f4f7] px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
               >
                 {priorityOptions.map((option) => (
                   <option key={option} value={option}>
@@ -247,7 +253,7 @@ export default function TasksOverviewClient({
               <select
                 value={assignmentFilter}
                 onChange={(event) => setAssignmentFilter(event.target.value)}
-                className="rounded-xl bg-[#f0f4f7] px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                className="w-full min-w-0 rounded-xl bg-[#f0f4f7] px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
               >
                 {assignmentOptions.map((option) => (
                   <option key={option} value={option}>
@@ -258,16 +264,19 @@ export default function TasksOverviewClient({
             </div>
           </div>
 
-          <div className="mt-6 min-h-0">
+          <div className="mt-6 min-h-0 min-w-0">
             <TasksBoardClient
               tasks={filteredTasks}
               staffNamesById={staffNamesById}
               teamNamesById={teamNamesById}
+              canCreateTasks={canCreateTasks}
+              updatableTaskIds={updatableTaskIds}
+              deletableTaskIds={deletableTaskIds}
             />
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Execution Insights</p>
             <div className="mt-5 space-y-4">

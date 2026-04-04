@@ -40,28 +40,25 @@ export default function LoginPage({
 
   return (
     <div className="min-h-screen bg-[#0A1628] flex items-center justify-center px-4">
-      {/* Background Ambient */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-20%] right-[-10%] w-[400px] h-[400px] bg-indigo-500/10 rounded-full blur-[120px]" />
       </div>
 
       <div className="relative z-10 w-full max-w-md">
-        {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-10">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
             <Lightbulb size={20} className="text-white" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight">IdeaForge</h1>
-            <p className="text-[9px] text-blue-300/70 font-medium tracking-[0.25em] uppercase">AI Platform</p>
+            <p className="text-[9px] text-blue-300/70 font-medium tracking-[0.25em] uppercase">Role-Based Workspace</p>
           </div>
         </div>
 
-        {/* Card */}
         <div className="bg-white/[0.05] border border-white/[0.08] backdrop-blur-xl rounded-3xl p-8 shadow-2xl">
           <h2 className="text-2xl font-bold text-white text-center mb-1">Welcome back</h2>
-          <p className="text-sm text-slate-400 text-center mb-8">Sign in to your account to continue</p>
+          <p className="text-sm text-slate-400 text-center mb-8">Sign in to access your workspace, team dashboard, and operations hub</p>
 
           {searchParams?.message && (
             <div className="mb-6 p-3 bg-blue-500/10 border border-blue-500/20 text-blue-300 rounded-xl text-sm text-center font-medium">
@@ -69,7 +66,6 @@ export default function LoginPage({
             </div>
           )}
 
-          {/* Google Sign In */}
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
@@ -84,14 +80,12 @@ export default function LoginPage({
             {loading ? 'Redirecting...' : 'Continue with Google'}
           </button>
 
-          {/* Divider */}
           <div className="flex items-center gap-3 my-6">
             <div className="flex-1 h-px bg-white/10" />
             <span className="text-xs text-slate-500 font-medium">or sign in with email</span>
             <div className="flex-1 h-px bg-white/10" />
           </div>
 
-          {/* Email/Password Form */}
           <form className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-slate-300 mb-1.5" htmlFor="email">
@@ -115,7 +109,7 @@ export default function LoginPage({
                 className="w-full px-4 py-3 bg-white/[0.05] border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 transition-all text-sm"
                 type="password"
                 name="password"
-                placeholder="••••••••"
+                placeholder="********"
                 required
               />
             </div>

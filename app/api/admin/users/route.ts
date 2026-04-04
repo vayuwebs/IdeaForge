@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { getAccessContext } from '@/lib/access';
 
 // GET - List all users (admin only)
 export async function GET() {
@@ -13,13 +14,9 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: callerProfile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+    const access = await getAccessContext(supabase, user);
 
-    if (!callerProfile || callerProfile.role !== 'admin') {
+    if (!access.canAccessAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -87,13 +84,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: callerProfile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+    const access = await getAccessContext(supabase, user);
 
-    if (!callerProfile || callerProfile.role !== 'admin') {
+    if (!access.canAccessAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Settings, Shield, ChevronDown } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, Building2 } from 'lucide-react';
 import Link from 'next/link';
+import type { AppRole } from '@/lib/access';
 
 interface Profile {
   id: string;
@@ -19,6 +20,8 @@ export default function ProfileDropdown() {
   const [email, setEmail] = useState<string>('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [accessRole, setAccessRole] = useState<AppRole>('member');
+  const [workspaceName, setWorkspaceName] = useState('Personal Workspace');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -58,6 +61,24 @@ export default function ProfileDropdown() {
     }
 
     loadProfile();
+
+    async function loadAccess() {
+      try {
+        const res = await fetch('/api/access/context', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.access?.role) {
+          setAccessRole(data.access.role);
+        }
+        if (data?.access?.workspace?.name) {
+          setWorkspaceName(data.access.workspace.name);
+        }
+      } catch (error) {
+        console.error('Failed to load profile access context:', error);
+      }
+    }
+
+    loadAccess();
   }, []);
 
   // Close on click outside
@@ -81,6 +102,8 @@ export default function ProfileDropdown() {
   const initials = profile?.full_name
     ? profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : email?.[0]?.toUpperCase() || '?';
+  const roleLabel = accessRole.charAt(0).toUpperCase() + accessRole.slice(1);
+  const canAccessAdmin = accessRole === 'owner' || accessRole === 'admin';
 
   if (loading) {
     return <div className="h-9 w-9 animate-pulse rounded-full bg-[#e1e9ee]" />;
@@ -137,11 +160,14 @@ export default function ProfileDropdown() {
                 <p className="truncate text-xs text-[#566166]">{email}</p>
               </div>
             </div>
-            {profile.role === 'admin' && (
-              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#455f87]">
-                <Shield size={10} /> Admin
+            <div className="mt-2 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#455f87]">
+                <Shield size={10} /> {roleLabel}
               </span>
-            )}
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#566166]">
+                <Building2 size={10} /> {workspaceName}
+              </span>
+            </div>
           </div>
 
           {/* Menu Items */}
@@ -154,7 +180,7 @@ export default function ProfileDropdown() {
               <User size={16} className="text-slate-400" />
               My Dashboard
             </Link>
-            {profile.role === 'admin' && (
+            {canAccessAdmin && (
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}

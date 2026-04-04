@@ -1,20 +1,25 @@
 import Link from 'next/link';
 import {
-  Bell,
-  Search,
-  Lightbulb,
-  TrendingUp,
   AlertCircle,
+  ArrowRight,
+  Bell,
+  Box,
+  Building2,
   Calendar,
   CheckCircle2,
+  CheckSquare,
+  Lightbulb,
   Rocket,
-  Box,
+  Search,
+  Shield,
   ShieldAlert,
-  ArrowRight,
   Sparkles,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
 import ProfileDropdown from '@/components/layout/ProfileDropdown';
 import { createClient } from '@/lib/supabase/server';
+import { getAccessContext } from '@/lib/access';
 import { getUserDisplayName } from '@/lib/profiles';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
@@ -68,8 +73,11 @@ export default async function DashboardPage() {
     return null;
   }
 
+  const access = await getAccessContext(supabase, user);
   const ownerName = await getUserDisplayName(supabase, user);
   const firstName = ownerName.split(' ')[0] || 'there';
+  const roleLabel = access.role.charAt(0).toUpperCase() + access.role.slice(1);
+  const workspaceName = access.workspace?.name || 'IdeaForge Workspace';
 
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -238,6 +246,33 @@ export default async function DashboardPage() {
       : null,
   });
 
+  const roleSummaryCards = [
+    {
+      title: 'Workspace',
+      value: workspaceName,
+      helper: access.canManageWorkspace
+        ? 'You can structure teams, permissions, and operating cadence.'
+        : 'You are working within a shared workspace context.',
+      icon: Building2,
+    },
+    {
+      title: 'Current Role',
+      value: roleLabel,
+      helper: access.canAssignTasks
+        ? 'This role can assign work and coordinate execution.'
+        : 'This role is optimized for visibility and focused execution.',
+      icon: Shield,
+    },
+    {
+      title: 'Teams in Scope',
+      value: String(access.teams.length || 1),
+      helper: access.teams.length
+        ? access.teams.map((team) => team.name).join(', ')
+        : 'Team assignments will appear here after setup.',
+      icon: Users,
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-background pb-24 text-slate-900 md:pb-12">
       <header className="sticky top-0 z-40 flex w-full items-center justify-between bg-[rgba(247,249,251,0.82)] px-8 py-4 backdrop-blur-xl">
@@ -246,7 +281,7 @@ export default async function DashboardPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
             <input
               className="w-full rounded-full bg-[#f0f4f7] py-2 pl-10 pr-4 text-sm text-slate-900 transition-all focus:border-transparent focus:ring-2 focus:ring-[#455f87]/15"
-              placeholder="Search data, valuations, or team members..."
+              placeholder="Search teams, tasks, ideas, or members..."
               type="text"
             />
           </div>
@@ -254,11 +289,11 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-6">
           <nav className="hidden items-center gap-6 text-sm font-medium tracking-tight lg:flex">
             <a className="border-b-2 border-[#455f87] py-1 font-semibold text-[#455f87]" href="#">Dashboard</a>
+            <Link className="py-1 text-slate-500 transition-all hover:text-navy" href="/management/teams">
+              Teams
+            </Link>
             <Link className="py-1 text-slate-500 transition-all hover:text-navy" href="/management">
               Command Centre
-            </Link>
-            <Link className="py-1 text-slate-500 transition-all hover:text-navy" href="/ideas">
-              History
             </Link>
           </nav>
           <div className="flex items-center gap-3 border-l border-slate-200 pl-6">
@@ -277,18 +312,22 @@ export default async function DashboardPage() {
         <section className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <h2 className="text-4xl font-semibold tracking-tight text-[#2a3439] md:text-5xl">
-              Good morning, {firstName} 👋
+              Good morning, {firstName}
             </h2>
             <p className="mt-2 text-lg font-medium text-[#566166]">
-              Your intelligence layer is updated with live workspace data and ready for today&apos;s decisions.
+              {access.role === 'owner' || access.role === 'admin'
+                ? 'Your workspace view is ready with teams, execution signals, and idea intelligence.'
+                : access.role === 'manager'
+                  ? 'Your manager view is ready with team context, execution signals, and the latest idea inputs.'
+                  : 'Your focused work view is ready with team context, execution priorities, and idea intelligence.'}
             </p>
           </div>
           <div className="flex gap-3">
             <Link
-              href="/ideas"
+              href="/management/teams"
               className="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-[#455f87] shadow-sm ring-1 ring-[rgba(169,180,185,0.15)] transition-all hover:bg-[#f0f4f7]"
             >
-              View Evaluations
+              Team Setup
             </Link>
             <Link
               href="/evaluate"
@@ -297,6 +336,19 @@ export default async function DashboardPage() {
               Evaluate New Idea
             </Link>
           </div>
+        </section>
+
+        <section className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {roleSummaryCards.map((card) => (
+            <div key={card.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
+              <div className="flex items-start justify-between">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-500">{card.title}</p>
+                <card.icon className="h-5 w-5 text-accent" />
+              </div>
+              <h3 className="mt-4 text-xl font-bold text-navy">{card.value}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{card.helper}</p>
+            </div>
+          ))}
         </section>
 
         <div className="mb-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -418,6 +470,24 @@ export default async function DashboardPage() {
                     );
                   })
                 )}
+              </div>
+            </section>
+
+            <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
+              <div className="mb-4 flex items-center justify-between">
+                <h4 className="text-sm font-bold tracking-tight text-navy">Role-Based Flow</h4>
+                <CheckSquare className="h-4 w-4 text-accent" />
+              </div>
+              <div className="space-y-3 text-sm text-slate-600">
+                <div className="rounded-xl bg-slate-50 px-4 py-3">
+                  1. Owner/Admin creates the workspace and defines teams.
+                </div>
+                <div className="rounded-xl bg-slate-50 px-4 py-3">
+                  2. Managers assign work and keep team execution moving.
+                </div>
+                <div className="rounded-xl bg-slate-50 px-4 py-3">
+                  3. Members execute tasks while idea evaluation keeps feeding better decisions.
+                </div>
               </div>
             </section>
           </div>
