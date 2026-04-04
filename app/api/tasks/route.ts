@@ -219,7 +219,7 @@ export async function POST(request: Request) {
       }),
     });
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to create task.');
 
     invalidateCachePrefix(`tasks:${user.id}`);
     timer.end();
@@ -342,7 +342,7 @@ export async function PATCH(request: Request) {
 
     const { data, error } = await updateTaskWithSchemaFallback(admin, task.id, workspaceId, updates);
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to update task.');
     invalidateCachePrefix(`tasks:${user.id}`);
     timer.end();
     return NextResponse.json({ success: true, task: data });

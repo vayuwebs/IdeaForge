@@ -16,7 +16,7 @@ async function loadTask(admin: any, workspaceId: string, id: string) {
     .eq('id', id)
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message || 'Failed to load task.');
   return data;
 }
 
@@ -74,7 +74,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
     const { data, error } = await updateTaskWithSchemaFallback(admin, params.id, workspaceId, updates);
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to update task.');
     if (!data) {
       return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
     }
@@ -119,7 +119,7 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
       .select('id,title')
       .maybeSingle();
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to delete task.');
     if (!data) {
       return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
     }
