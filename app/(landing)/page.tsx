@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import LandingPricingSection, { type PricingPlan } from '@/components/ui/landing-pricing-section';
 import {
@@ -74,9 +75,21 @@ const pricingPlans: PricingPlan[] = [
 ];
 
 export default function LandingPage() {
+  const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const examplePrompts = [
+    'Assign launch sprint',
+    'Validate hostel SaaS',
+    'Create ops dashboard',
+  ];
+  const promptCopy: Record<string, string> = {
+    'Assign launch sprint': 'Launch a design team, assign a sprint owner, validate the pricing model, and draft kickoff tasks for our new product idea...',
+    'Validate hostel SaaS': 'Evaluate a hostel SaaS concept, compare the pricing strategy, and build the first-week execution checklist for the launch team...',
+    'Create ops dashboard': 'Build an operations dashboard, connect team execution signals, and surface the next blockers for managers and founders...',
+  };
+  const [selectedPrompt, setSelectedPrompt] = useState(examplePrompts[0]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -86,8 +99,13 @@ export default function LandingPage() {
     });
   }, []);
 
+  const launchHref = user ? '/dashboard' : '/login';
+  const goToRoleAwareRoute = (signedInHref: string) => {
+    router.push(user ? signedInHref : '/login');
+  };
+
   return (
-    <div className="min-h-screen overflow-hidden bg-[#f6f3ee] text-[#243041]">
+    <div id="top" className="min-h-screen overflow-hidden bg-[#f6f3ee] text-[#243041]">
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(78,104,148,0.14),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(174,197,206,0.22),transparent_28%),linear-gradient(180deg,#fbfaf7_0%,#f3efe7_100%)]" />
         <div className="absolute right-[-6rem] top-[8rem] h-[22rem] w-[22rem] rounded-full bg-[#d7deec]/45 blur-3xl" />
@@ -108,7 +126,7 @@ export default function LandingPage() {
             </div>
 
             <div className="hidden items-center gap-5 md:flex">
-              <a href="#features" className="border-b-2 border-[#26466f] pb-1 text-sm font-semibold text-[#26466f]">
+              <a href="#top" className="border-b-2 border-[#26466f] pb-1 text-sm font-semibold text-[#26466f]">
                 Home
               </a>
               <a href="#how-it-works" className="text-sm text-[#667085] transition hover:text-[#243041]">
@@ -126,22 +144,38 @@ export default function LandingPage() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
-            <div className="hidden items-center gap-2 rounded-full border border-[#243041]/6 bg-white/80 px-3 py-2 text-sm text-[#667085] shadow-[0_10px_24px_rgba(36,48,65,0.05)] lg:flex">
+            <button
+              type="button"
+              onClick={() => goToRoleAwareRoute('/management')}
+              className="hidden items-center gap-2 rounded-full border border-[#243041]/6 bg-white/80 px-3 py-2 text-sm text-[#667085] shadow-[0_10px_24px_rgba(36,48,65,0.05)] transition hover:bg-white lg:flex"
+            >
               <Search size={14} />
               <span>Search teams, ideas, or ops...</span>
-            </div>
-            <button className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80">
+            </button>
+            <button
+              type="button"
+              onClick={() => goToRoleAwareRoute('/management/email')}
+              className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80"
+            >
               <Bell size={16} />
             </button>
-            <button className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80">
+            <button
+              type="button"
+              onClick={() => goToRoleAwareRoute('/management/teams')}
+              className="rounded-full p-2 text-[#26466f] transition hover:bg-white/80"
+            >
               <Settings size={16} />
             </button>
             {loading ? (
               <div className="h-8 w-8 animate-pulse rounded-full bg-[#e3e7ee]" />
             ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#26466f] text-xs font-semibold text-white">
+              <button
+                type="button"
+                onClick={() => router.push(launchHref)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#26466f] text-xs font-semibold text-white transition hover:opacity-90"
+              >
                 {user?.email?.[0]?.toUpperCase() ?? 'I'}
-              </div>
+              </button>
             )}
           </div>
 
@@ -157,7 +191,7 @@ export default function LandingPage() {
       {mobileMenuOpen && (
         <div className="relative z-50 border-b border-[#243041]/6 bg-[#f8f6f1] px-6 py-4 md:hidden">
           <div className="space-y-3 rounded-[1.5rem] border border-[#243041]/6 bg-white/80 p-4 shadow-[0_18px_40px_rgba(36,48,65,0.06)]">
-            <a href="#features" className="block text-sm font-medium text-[#667085]">Home</a>
+            <a href="#top" className="block text-sm font-medium text-[#667085]">Home</a>
             <a href="#how-it-works" className="block text-sm font-medium text-[#667085]">Modules</a>
             <a href="#suite" className="block text-sm font-medium text-[#667085]">Suite</a>
             {!user && <a href="#pricing" className="block text-sm font-medium text-[#667085]">Pricing</a>}
@@ -202,21 +236,27 @@ export default function LandingPage() {
           <div className="mx-auto mt-12 max-w-3xl rounded-[2rem] border border-[#243041]/6 bg-white/88 p-4 shadow-[0_30px_80px_rgba(36,48,65,0.08)] md:p-6">
             <div className="rounded-[1.5rem] bg-[#faf8f3] p-4 md:p-5">
               <div className="min-h-[140px] rounded-[1.25rem] bg-white px-4 py-4 text-left text-base leading-8 text-[#98a2b3] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] md:text-lg">
-                Launch a design team, assign a sprint owner, validate the pricing model, and draft kickoff tasks for our new product idea...
+                {promptCopy[selectedPrompt]}
               </div>
               <div className="mt-4 flex flex-col gap-4 border-t border-[#243041]/6 pt-4 md:flex-row md:items-center md:justify-between">
                 <div className="flex flex-wrap gap-2">
-                  {['Assign launch sprint', 'Validate hostel SaaS', 'Create ops dashboard'].map((idea) => (
-                    <span
+                  {examplePrompts.map((idea) => (
+                    <button
                       key={idea}
-                      className="rounded-full bg-[#eef2f4] px-3 py-1.5 text-xs font-medium text-[#667085]"
+                      type="button"
+                      onClick={() => setSelectedPrompt(idea)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        selectedPrompt === idea
+                          ? 'bg-[#26466f] text-white shadow-[0_10px_20px_rgba(38,70,111,0.18)]'
+                          : 'bg-[#eef2f4] text-[#667085] hover:bg-[#e2e8ee]'
+                      }`}
                     >
                       {idea}
-                    </span>
+                    </button>
                   ))}
                 </div>
                 <Link
-                  href="/login"
+                  href={launchHref}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#26466f] px-6 py-3 text-sm font-semibold text-white shadow-[0_18px_34px_rgba(38,70,111,0.18)] transition hover:-translate-y-0.5 hover:bg-[#1f3b61]"
                 >
                   Launch Workspace
@@ -398,7 +438,7 @@ export default function LandingPage() {
             Join teams using IdeaForge to validate ideas, manage operations, and move from decision to execution without the chaos.
           </p>
           <Link
-            href="/login"
+            href={launchHref}
             className="inline-flex items-center gap-2 rounded-full bg-[#26466f] px-8 py-4 text-base font-semibold text-white shadow-[0_18px_34px_rgba(38,70,111,0.18)] transition hover:-translate-y-0.5 hover:bg-[#1f3b61]"
           >
             Get Started Free <ChevronRight size={18} />

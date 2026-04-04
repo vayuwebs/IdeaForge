@@ -6,6 +6,50 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  .rounded-lg {
+    border-radius: 0.35rem;
+  }
+
+  .rounded-xl {
+    border-radius: 0.45rem;
+  }
+
+  .rounded-2xl {
+    border-radius: 0.55rem;
+  }
+
+  .rounded-3xl {
+    border-radius: 0.7rem;
+  }
+
+  .rounded-4xl {
+    border-radius: 0.8rem;
+  }
+
+  .rounded-\[1rem\] {
+    border-radius: 0.55rem;
+  }
+
+  .rounded-\[1\.25rem\] {
+    border-radius: 0.65rem;
+  }
+
+  .rounded-\[1\.4rem\] {
+    border-radius: 0.7rem;
+  }
+
+  .rounded-\[1\.5rem\] {
+    border-radius: 0.7rem;
+  }
+
+  .rounded-\[1\.75rem\] {
+    border-radius: 0.8rem;
+  }
+
+  .rounded-\[2rem\] {
+    border-radius: 0.9rem;
+  }
 }
 
 @layer base {
@@ -37,7 +81,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    --radius: 0.35rem;
     --sidebar: #f0f4f7;
     --sidebar-foreground: #2a3439;
     --sidebar-primary: #455f87;
