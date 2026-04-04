@@ -27,7 +27,9 @@ export function isMissingRelationError(
   return message.includes(`'${relationName.toLowerCase()}'`);
 }
 
-export async function safeSelectList<T>(queryPromise: Promise<{ data: T[] | null; error: SupabaseLikeError | null }>) {
+export async function safeSelectList<T>(
+  queryPromise: PromiseLike<{ data: T[] | null; error: SupabaseLikeError | null }>
+) {
   const { data, error } = await queryPromise;
   if (error && !isMissingRelationError(error)) {
     throw new Error(error.message || 'Failed to load records.');
