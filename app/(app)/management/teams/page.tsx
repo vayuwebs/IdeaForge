@@ -1,15 +1,24 @@
+import Link from 'next/link';
 import { Building2, MailPlus, Shield, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getAccessContext } from '@/lib/access';
 import { syncUserWorkspaceAccess } from '@/lib/invitations';
 import { getActiveWorkspaceId } from '@/lib/workspaces';
-import { assignMemberToTeam, createWorkspaceTeam, inviteWorkspaceMember } from './actions';
+import {
+  assignMemberToTeam,
+  createWorkspaceTeam,
+  inviteWorkspaceMember,
+  removeTeamMember,
+  removeWorkspaceMember,
+  updateTeamDetails,
+  updateWorkspaceMemberRole,
+} from './actions';
 
 export default async function TeamsPage({
   searchParams,
 }: {
-  searchParams?: { error?: string }
+  searchParams?: { error?: string; success?: string; team?: string }
 }) {
   const supabase = createClient();
   const {
@@ -25,49 +34,112 @@ export default async function TeamsPage({
   const access = await getAccessContext(supabase, user);
   const workspaceId = await getActiveWorkspaceId(supabase, user.id);
 
-  const [{ data: teams }, { data: workspaceMembers }, { data: invites }, { data: profiles }] = await Promise.all([
-    workspaceId
-      ? supabase
+  const canViewWorkspaceData = access.canManageTeams || access.canManageWorkspace || access.role === 'owner' || access.role === 'admin';
+  const [{ data: teams }, { data: workspaceMembers }, { data: invites }, { data: profiles }, { data: teamMembers }] = await Promise.all([
+    workspaceId && canViewWorkspaceData
+      ? admin
           .from('teams')
           .select('id,name,slug,description,manager_id,created_at')
           .eq('workspace_id', workspaceId)
           .order('created_at', { ascending: false })
       : Promise.resolve({ data: [] as any[] }),
-    workspaceId
-      ? supabase
+    workspaceId && canViewWorkspaceData
+      ? admin
           .from('workspace_members')
           .select('user_id,role,status')
           .eq('workspace_id', workspaceId)
           .eq('status', 'active')
       : Promise.resolve({ data: [] as any[] }),
-    workspaceId
-      ? supabase
+    workspaceId && access.canManageWorkspace
+      ? admin
           .from('workspace_invites')
           .select('id,email,role,status,team_id,created_at')
           .eq('workspace_id', workspaceId)
           .order('created_at', { ascending: false })
           .limit(10)
       : Promise.resolve({ data: [] as any[] }),
-    supabase
-      .from('profiles')
-      .select('id,full_name,role')
-      .order('full_name', { ascending: true }),
+    canViewWorkspaceData
+      ? admin
+          .from('profiles')
+          .select('id,full_name,role')
+          .order('full_name', { ascending: true })
+      : Promise.resolve({ data: [] as any[] }),
+    workspaceId && canViewWorkspaceData
+      ? admin
+          .from('team_members')
+          .select('team_id,user_id,role')
+      : Promise.resolve({ data: [] as any[] }),
   ]);
 
-  const teamList = teams || [];
+  const allTeams = teams || [];
   const memberList = workspaceMembers || [];
   const inviteList = invites || [];
   const profileList = profiles || [];
+  const teamMemberList = teamMembers || [];
+  const authUsers = canViewWorkspaceData
+    ? await Promise.all(
+        memberList.map(async (member) => {
+          const result = await admin.auth.admin.getUserById(member.user_id);
+          return result.data.user || null;
+        })
+      )
+    : [];
+
+  const teamList = canViewWorkspaceData
+    ? allTeams
+    : allTeams.filter((team) => access.teams.some((memberTeam) => memberTeam.id === team.id));
 
   const profileMap = new Map(profileList.map((profile) => [profile.id, profile]));
+  const authUserMap = new Map(authUsers.filter(Boolean).map((authUser) => [authUser!.id, authUser!]));
+
+  function getMemberDisplay(memberUserId: string) {
+    const profile = profileMap.get(memberUserId);
+    const authUser = authUserMap.get(memberUserId);
+    const email = authUser?.email || '';
+    const displayName =
+      profile?.full_name ||
+      authUser?.user_metadata?.full_name ||
+      authUser?.user_metadata?.name ||
+      (email ? email.split('@')[0] : '') ||
+      'Workspace member';
+
+    return {
+      profile,
+      authUser,
+      email,
+      displayName,
+    };
+  }
+
   const memberOptions = memberList
-    .map((member) => ({
-      ...member,
-      profile: profileMap.get(member.user_id),
-    }))
-    .filter((member) => member.profile);
+    .map((member) => {
+      const display = getMemberDisplay(member.user_id);
+      return {
+        ...member,
+        ...display,
+      };
+    })
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+  const teamMembersByTeamId = new Map<string, typeof teamMemberList>();
+  for (const membership of teamMemberList) {
+    const existing = teamMembersByTeamId.get(membership.team_id) || [];
+    existing.push(membership);
+    teamMembersByTeamId.set(membership.team_id, existing);
+  }
 
   const roleLabel = access.role.charAt(0).toUpperCase() + access.role.slice(1);
+  const selectedTeamId = searchParams?.team || teamList[0]?.id || null;
+  const selectedTeam = selectedTeamId ? teamList.find((team) => team.id === selectedTeamId) || null : null;
+  const selectedTeamManager = selectedTeam?.manager_id ? getMemberDisplay(selectedTeam.manager_id) : null;
+  const selectedTeamMembers = selectedTeam
+    ? (teamMembersByTeamId.get(selectedTeam.id) || []).filter((membership) =>
+        memberList.some((member) => member.user_id === membership.user_id)
+      )
+    : [];
+  const canManageSelectedTeam = selectedTeam
+    ? access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(selectedTeam.id)
+    : false;
 
   return (
     <div className="min-h-screen bg-bg p-8 text-slate-900">
@@ -79,7 +151,7 @@ export default async function TeamsPage({
               <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy">Build the role-based operating layer</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600">
                 Create teams, assign managers, invite workspace members, and attach people to the right execution stream.
-                This is the layer that will drive manager dashboards, member views, and team-level task ownership.
+                This is the layer that drives manager dashboards, member views, and team-level task ownership.
               </p>
             </div>
             <div className="rounded-2xl bg-slate-50 px-5 py-4">
@@ -90,7 +162,23 @@ export default async function TeamsPage({
           </div>
           {searchParams?.error && (
             <div className="mt-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-              Team action failed with code: {searchParams.error}
+              {searchParams.error === 'invite-created-but-email-not-sent'
+                ? 'The invite record was created, but no email was sent. Connect a working Google sending account before inviting members by email.'
+                : searchParams.error === 'duplicate-team'
+                  ? 'A team with this name already exists in this workspace. Use a different team name or update the existing team instead.'
+                  : searchParams.error === 'team-required-for-manager-invite'
+                    ? 'Managers must choose one of their teams when sending an invite.'
+                    : `Team action failed with code: ${searchParams.error}`}
+            </div>
+          )}
+          {searchParams?.success === 'team-created' && (
+            <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+              Team created successfully.
+            </div>
+          )}
+          {searchParams?.success === 'invite-created' && (
+            <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+              Invite created successfully. The invited user will join the workspace automatically on login.
             </div>
           )}
         </section>
@@ -116,139 +204,297 @@ export default async function TeamsPage({
           </div>
         </section>
 
-        <section className="mt-8 grid gap-6 lg:grid-cols-2">
-          <form action={createWorkspaceTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-            <h2 className="text-xl font-bold text-navy">Create Team</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">Create a team and optionally assign its manager immediately.</p>
-            <div className="mt-6 space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team Name</label>
-                <input name="name" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Product Team" />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#2a3439]">Description</label>
-                <textarea name="description" rows={3} className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Owns roadmap, requirements, and delivery alignment" />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#2a3439]">Manager</label>
-                <select name="managerUserId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                  <option value="">Assign later</option>
-                  {memberOptions.map((member) => (
-                    <option key={member.user_id} value={member.user_id}>
-                      {member.profile?.full_name || member.user_id} - {member.role}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                Create Team
-              </button>
-            </div>
-          </form>
-
-          <form action={inviteWorkspaceMember} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-            <h2 className="text-xl font-bold text-navy">Invite Member</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">Create a workspace invite that can later be accepted through login.</p>
-            <div className="mt-6 space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#2a3439]">Email</label>
-                <input name="email" type="email" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="member@example.com" />
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#2a3439]">Workspace Role</label>
-                  <select name="role" defaultValue="member" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                    <option value="member">Member</option>
-                    <option value="manager">Manager</option>
-                    <option value="viewer">Viewer</option>
-                    <option value="admin">Admin</option>
-                  </select>
+        {(access.canManageTeams || access.canManageWorkspace) && (
+          <section className="mt-8 grid gap-6 lg:grid-cols-2">
+            {access.canManageTeams && (
+              <form action={createWorkspaceTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 className="text-xl font-bold text-navy">Create Team</h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">Create a team and optionally assign its manager immediately.</p>
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team Name</label>
+                    <input name="name" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Product Team" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Description</label>
+                    <textarea name="description" rows={3} className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Owns roadmap, requirements, and delivery alignment" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Manager</label>
+                    <select name="managerUserId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                      <option value="">Assign later</option>
+                      {memberOptions.map((member) => (
+                        <option key={member.user_id} value={member.user_id}>
+                          {member.displayName} - {member.role}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#2a3439]">Suggested Team</label>
-                  <select name="teamId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                    <option value="">No team yet</option>
-                    {teamList.map((team) => (
-                      <option key={team.id} value={team.id}>{team.name}</option>
-                    ))}
-                  </select>
+                <div className="mt-6 flex justify-end">
+                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
+                    Create Team
+                  </button>
                 </div>
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                Save Invite
-              </button>
-            </div>
-          </form>
-        </section>
+              </form>
+            )}
 
-        <section className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-            <h2 className="text-xl font-bold text-navy">Current Teams</h2>
-            <div className="mt-6 space-y-4">
-              {teamList.length === 0 ? (
-                <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No teams created yet.</div>
-              ) : (
-                teamList.map((team) => {
-                  const manager = team.manager_id ? profileMap.get(team.manager_id) : null;
-                  return (
-                    <div key={team.id} className="rounded-2xl bg-slate-50 px-5 py-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <h3 className="text-lg font-semibold text-navy">{team.name}</h3>
-                          <p className="mt-1 text-sm text-slate-500">{team.description || 'No description added yet.'}</p>
-                        </div>
-                        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#455f87]">{manager?.full_name || 'No manager'}</span>
-                      </div>
+            {(access.canManageWorkspace || access.canManageTeams) && (
+              <form action={inviteWorkspaceMember} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 className="text-xl font-bold text-navy">Invite Member</h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  Create a workspace invite that will be accepted automatically when that user logs in.
+                  {access.canManageWorkspace
+                    ? ' Owners and admins can invite people across the full workspace.'
+                    : ' Managers can invite people directly into the teams they manage.'}
+                </p>
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Email</label>
+                    <input name="email" type="email" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="member@example.com" />
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-[#2a3439]">Workspace Role</label>
+                      <select name="role" defaultValue="member" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                        {access.canManageWorkspace ? (
+                          <>
+                            <option value="member">Member</option>
+                            <option value="manager">Manager</option>
+                            <option value="viewer">Viewer</option>
+                            <option value="admin">Admin</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="member">Member</option>
+                            <option value="viewer">Viewer</option>
+                          </>
+                        )}
+                      </select>
                     </div>
-                  );
-                })
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-[#2a3439]">Suggested Team</label>
+                      <select name="teamId" defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                        <option value="">No team yet</option>
+                        {teamList.map((team) => (
+                          <option key={team.id} value={team.id}>{team.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-6 flex justify-end">
+                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
+                    Save Invite
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
+
+        <section className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="space-y-6">
+            <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+              <h2 className="text-xl font-bold text-navy">Current Teams</h2>
+              <div className="mt-6 space-y-3">
+                {teamList.length === 0 ? (
+                  <div className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">No teams created yet.</div>
+                ) : (
+                  teamList.map((team) => {
+                    const manager = team.manager_id ? getMemberDisplay(team.manager_id) : null;
+                    const isSelected = selectedTeam?.id === team.id;
+
+                    return (
+                      <Link
+                        key={team.id}
+                        href={`/management/teams?team=${team.id}`}
+                        className={`flex items-center justify-between rounded-2xl px-5 py-4 text-sm transition-colors ${
+                          isSelected
+                            ? 'bg-[#455f87] text-white shadow-sm'
+                            : 'bg-slate-50 text-navy hover:bg-slate-100'
+                        }`}
+                      >
+                        <div>
+                          <p className="text-base font-semibold">{team.name}</p>
+                          <p className={`mt-1 text-xs ${isSelected ? 'text-slate-100' : 'text-slate-500'}`}>
+                            {manager?.displayName || 'No manager assigned'}
+                          </p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isSelected ? 'bg-white/15 text-white' : 'bg-white text-[#455f87]'}`}>
+                          View
+                        </span>
+                      </Link>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+              <h2 className="text-xl font-bold text-navy">Team Details</h2>
+              {!selectedTeam ? (
+                <div className="mt-6 rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">
+                  Select a team name to view members, manager details, and team settings.
+                </div>
+              ) : (
+                <div className="mt-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-navy">{selectedTeam.name}</h3>
+                      <p className="mt-1 text-sm text-slate-500">{selectedTeam.description || 'No description added yet.'}</p>
+                    </div>
+                    <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">
+                      {selectedTeamManager?.displayName || 'No manager'}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-3">
+                    {selectedTeamMembers.length === 0 ? (
+                      <div className="text-sm text-slate-500">No members assigned yet.</div>
+                    ) : (
+                      selectedTeamMembers.map((membership) => (
+                        <div key={`${selectedTeam.id}-${membership.user_id}`} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
+                          <div>
+                            <p className="text-sm font-semibold text-navy">{getMemberDisplay(membership.user_id).displayName}</p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              {getMemberDisplay(membership.user_id).email || 'Email not available'}
+                            </p>
+                            <p className="text-xs text-slate-500">Team role: {membership.role}</p>
+                          </div>
+                          {canManageSelectedTeam && (
+                            <form action={removeTeamMember}>
+                              <input type="hidden" name="teamId" value={selectedTeam.id} />
+                              <input type="hidden" name="memberUserId" value={membership.user_id} />
+                              <button type="submit" className="rounded-lg border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
+                                Remove
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {canManageSelectedTeam && (
+                    <form action={updateTeamDetails} className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <input type="hidden" name="teamId" value={selectedTeam.id} />
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <input name="name" defaultValue={selectedTeam.name} className="rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" />
+                        <select name="managerUserId" defaultValue={selectedTeam.manager_id || ''} className="rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                          <option value="">No manager</option>
+                          {memberOptions.map((member) => (
+                            <option key={member.user_id} value={member.user_id}>
+                              {member.displayName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <textarea name="description" rows={2} defaultValue={selectedTeam.description || ''} className="w-full rounded-xl bg-white px-4 py-2.5 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" />
+                      <div className="flex justify-end">
+                        <button type="submit" className="rounded-xl bg-[#455f87] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
+                          Update Team
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               )}
             </div>
+
+            {canViewWorkspaceData && (
+              <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <Users className="h-5 w-5 text-accent" />
+                  <h2 className="text-xl font-bold text-navy">Workspace Members</h2>
+                </div>
+                <div className="mt-6 space-y-3">
+                  {memberOptions.map((member) => (
+                    <div key={member.user_id} className="rounded-2xl bg-slate-50 px-4 py-4">
+                      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-navy">{member.displayName}</p>
+                          <p className="mt-1 text-xs text-slate-400">{member.email || 'Email not available'}</p>
+                          <p className="mt-1 text-xs text-slate-500">Current role: {member.role}</p>
+                        </div>
+                        {access.canManageWorkspace ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <form action={updateWorkspaceMemberRole} className="flex gap-2">
+                              <input type="hidden" name="memberUserId" value={member.user_id} />
+                              <select name="role" defaultValue={member.role} className="rounded-xl bg-white px-3 py-2 text-sm text-[#2a3439] ring-1 ring-[rgba(169,180,185,0.12)] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                                <option value="owner">Owner</option>
+                                <option value="admin">Admin</option>
+                                <option value="manager">Manager</option>
+                                <option value="member">Member</option>
+                                <option value="viewer">Viewer</option>
+                              </select>
+                              <button type="submit" className="rounded-xl bg-[#455f87] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
+                                Save Role
+                              </button>
+                            </form>
+                            {member.user_id !== user.id && (
+                              <form action={removeWorkspaceMember}>
+                                <input type="hidden" name="memberUserId" value={member.user_id} />
+                                <button type="submit" className="rounded-xl border border-red-100 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
+                                  Remove
+                                </button>
+                              </form>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-slate-500 ring-1 ring-[rgba(169,180,185,0.12)]">
+                            Visible to managers for team planning
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-6">
-            <form action={assignMemberToTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
-              <h2 className="text-xl font-bold text-navy">Assign Member To Team</h2>
-              <div className="mt-6 space-y-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#2a3439]">Member</label>
-                  <select name="memberUserId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                    <option value="" disabled>Select a workspace member</option>
-                    {memberOptions.map((member) => (
-                      <option key={member.user_id} value={member.user_id}>
-                        {member.profile?.full_name || member.user_id} - {member.role}
-                      </option>
-                    ))}
-                  </select>
+            {access.canManageTeams && (
+              <form action={assignMemberToTeam} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
+                <h2 className="text-xl font-bold text-navy">Assign Member To Team</h2>
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Member</label>
+                    <select name="memberUserId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                      <option value="" disabled>Select a workspace member</option>
+                      {memberOptions.map((member) => (
+                        <option key={member.user_id} value={member.user_id}>
+                          {member.displayName} - {member.role}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team</label>
+                    <select name="teamId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                      <option value="" disabled>Select a team</option>
+                      {teamList.map((team) => (
+                        <option key={team.id} value={team.id}>{team.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team Role</label>
+                    <select name="role" defaultValue="member" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
+                      <option value="member">Member</option>
+                      <option value="manager">Manager</option>
+                      <option value="viewer">Viewer</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team</label>
-                  <select name="teamId" required defaultValue="" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                    <option value="" disabled>Select a team</option>
-                    {teamList.map((team) => (
-                      <option key={team.id} value={team.id}>{team.name}</option>
-                    ))}
-                  </select>
+                <div className="mt-6 flex justify-end">
+                  <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
+                    Assign Member
+                  </button>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[#2a3439]">Team Role</label>
-                  <select name="role" defaultValue="member" className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15">
-                    <option value="member">Member</option>
-                    <option value="manager">Manager</option>
-                    <option value="viewer">Viewer</option>
-                  </select>
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end">
-                <button type="submit" className="rounded-xl bg-[#455f87] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#39537a]">
-                  Assign Member
-                </button>
-              </div>
-            </form>
+              </form>
+            )}
 
             <div className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm">
               <div className="flex items-center gap-3">

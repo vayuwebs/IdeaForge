@@ -1,7 +1,24 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { normalizeTaskStatus } from '@/lib/tasks';
+import { createAdminClient } from '@/lib/supabase-admin';
+import { getAccessContext } from '@/lib/access';
+import { syncUserWorkspaceAccess } from '@/lib/invitations';
+import { getActiveWorkspaceId } from '@/lib/workspaces';
+import { canDeleteTask, canUpdateTask } from '@/lib/task-access';
 import { buildTaskAssignmentFields } from '@/lib/task-assignment';
+import { updateTaskWithSchemaFallback } from '@/lib/supabase-schema';
+
+async function loadTask(admin: any, workspaceId: string, id: string) {
+  const { data, error } = await admin
+    .from('tasks')
+    .select('*')
+    .eq('workspace_id', workspaceId)
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message || 'Failed to load task.');
+  return data;
+}
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -14,15 +31,25 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
+    const admin = createAdminClient();
+    await syncUserWorkspaceAccess(admin as any, user);
+    const access = await getAccessContext(supabase, user);
+    const workspaceId = await getActiveWorkspaceId(supabase, user.id);
+
+    if (!workspaceId) {
+      return NextResponse.json({ success: false, error: 'No active workspace.' }, { status: 400 });
+    }
+
+    const task = await loadTask(admin, workspaceId, params.id);
+    if (!task || !canUpdateTask(task, access, user.id)) {
+      return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
+    }
+
     const { status, assignmentType, assignedStaffId, assignedTeamId } = await request.json();
     const updates: Record<string, any> = {};
 
     if (typeof status === 'string') {
-      const normalizedStatus = normalizeTaskStatus(status);
-      if (!normalizedStatus) {
-        return NextResponse.json({ success: false, error: 'Invalid task status.' }, { status: 400 });
-      }
-      updates.status = normalizedStatus;
+      updates.status = status.trim();
     }
 
     if (
@@ -38,21 +65,16 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           assignedTeamId,
         })
       );
+      updates.team_id = (assignedTeamId || '').trim() || null;
     }
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ success: false, error: 'No task updates were provided.' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
-      .from('tasks')
-      .update(updates)
-      .eq('user_id', user.id)
-      .eq('id', params.id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await updateTaskWithSchemaFallback(admin, params.id, workspaceId, updates);
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to update task.');
     if (!data) {
       return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
     }
@@ -75,15 +97,29 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const admin = createAdminClient();
+    await syncUserWorkspaceAccess(admin as any, user);
+    const access = await getAccessContext(supabase, user);
+    const workspaceId = await getActiveWorkspaceId(supabase, user.id);
+
+    if (!workspaceId) {
+      return NextResponse.json({ success: false, error: 'No active workspace.' }, { status: 400 });
+    }
+
+    const task = await loadTask(admin, workspaceId, params.id);
+    if (!task || !canDeleteTask(task, access, user.id)) {
+      return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
+    }
+
+    const { data, error } = await admin
       .from('tasks')
       .delete()
-      .eq('user_id', user.id)
+      .eq('workspace_id', workspaceId)
       .eq('id', params.id)
       .select('id,title')
       .maybeSingle();
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message || 'Failed to delete task.');
     if (!data) {
       return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 });
     }

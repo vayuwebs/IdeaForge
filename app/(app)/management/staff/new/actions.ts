@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { isMissingRelationError } from '@/lib/supabase-schema'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -75,7 +76,7 @@ export async function addStaff(formData: FormData) {
       is_manager: teamRecord?.manager_staff_id === createdStaff.id,
     })
 
-    if (membershipError) {
+    if (membershipError && !isMissingRelationError(membershipError, 'team_members')) {
       console.error("Membership insert error", membershipError)
       redirect('/management/staff/new?error=MembershipFail')
     }

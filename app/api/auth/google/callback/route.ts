@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { ensureProfile } from '@/lib/profiles';
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+  const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
   const next = searchParams.get('state') || '/management/email';
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const admin = createAdminClient();
     await ensureProfile(admin, user);
 
-    const { tokens } = await getTokens(code);
+    const { tokens } = await getTokens(code, origin);
     const profile = await getUserProfile(tokens);
 
     // Save tokens and account info to Supabase email_accounts table

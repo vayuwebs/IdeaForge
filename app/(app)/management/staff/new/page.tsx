@@ -1,15 +1,16 @@
 import { addStaff } from './actions'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { safeSelectList } from '@/lib/supabase-schema'
 
 export default async function NewStaffPage() {
   const supabase = createClient()
-  const { data: teamsList } = await supabase
-    .from('teams')
-    .select('id,name,department')
-    .order('name', { ascending: true })
-
-  const teams = teamsList || []
+  const teams = await safeSelectList(
+    supabase
+      .from('teams')
+      .select('id,name,department')
+      .order('name', { ascending: true })
+  )
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-background p-8">

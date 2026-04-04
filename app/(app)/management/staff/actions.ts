@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { isMissingRelationError } from '@/lib/supabase-schema'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -52,6 +53,9 @@ export async function createTeam(formData: FormData) {
     .single()
 
   if (teamError || !team) {
+    if (isMissingRelationError(teamError, 'teams')) {
+      redirect('/management/staff?error=teams-schema-pending')
+    }
     console.error('Create team error', teamError)
     redirect('/management/staff/teams/new?error=create-team-fail')
   }
@@ -66,6 +70,9 @@ export async function createTeam(formData: FormData) {
   const { error: membershipError } = await supabase.from('team_members').insert(memberships)
 
   if (membershipError) {
+    if (isMissingRelationError(membershipError, 'team_members')) {
+      redirect('/management/staff?error=teams-schema-pending')
+    }
     console.error('Create team membership error', membershipError)
     redirect('/management/staff/teams/new?error=create-membership-fail')
   }

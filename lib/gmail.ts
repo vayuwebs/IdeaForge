@@ -1,11 +1,46 @@
 import { google } from 'googleapis';
 
-// Initialize OAuth2 client
-export const oauth2Client = new google.auth.OAuth2(
-  process.env.GOOGLE_CLIENT_ID || 'mock-client-id',
-  process.env.GOOGLE_CLIENT_SECRET || 'mock-client-secret',
-  process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/auth/google/callback'
-);
+function getAppOrigin(origin?: string) {
+  if (origin) {
+    return origin.replace(/\/$/, '');
+  }
+
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
+  }
+
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL.replace(/\/$/, '')}`;
+  }
+
+  return 'http://localhost:3000';
+}
+
+function getRedirectUri(origin?: string) {
+  const configuredRedirectUri = process.env.GOOGLE_REDIRECT_URI;
+  const normalizedOrigin = getAppOrigin(origin);
+
+  if (configuredRedirectUri) {
+    const configuredIsLocalhost = configuredRedirectUri.includes('localhost');
+    const originIsLocalhost = normalizedOrigin.includes('localhost');
+
+    if (!(configuredIsLocalhost && !originIsLocalhost)) {
+      return configuredRedirectUri;
+    }
+  }
+
+  return `${normalizedOrigin}/api/auth/google/callback`;
+}
+
+function createOAuthClient(origin?: string) {
+  return new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID || 'mock-client-id',
+    process.env.GOOGLE_CLIENT_SECRET || 'mock-client-secret',
+    getRedirectUri(origin)
+  );
+}
+
+export const oauth2Client = createOAuthClient();
 
 const SCOPES = [
   'https://www.googleapis.com/auth/userinfo.email',
@@ -14,7 +49,7 @@ const SCOPES = [
   'https://www.googleapis.com/auth/calendar'
 ];
 
-export function getAuthUrl(state?: string) {
+export function getAuthUrl(state?: string, origin?: string) {
   // If no env keys, return our mock callback route to simulate the OAuth flow
   if (!process.env.GOOGLE_CLIENT_ID) {
     console.log('[MOCK GMAIL] Returning mock auth URL');
@@ -24,6 +59,8 @@ export function getAuthUrl(state?: string) {
     }
     return `/api/auth/google/callback?${params.toString()}`;
   }
+
+  const oauth2Client = createOAuthClient(origin);
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: SCOPES,
@@ -32,7 +69,7 @@ export function getAuthUrl(state?: string) {
   });
 }
 
-export async function getTokens(code: string) {
+export async function getTokens(code: string, origin?: string) {
   if (code === 'mock_authorization_code') {
     console.log('[MOCK GMAIL] Exchanging mock code for tokens');
     return {
@@ -43,6 +80,7 @@ export async function getTokens(code: string) {
       }
     };
   }
+  const oauth2Client = createOAuthClient(origin);
   return await oauth2Client.getToken(code);
 }
 
@@ -55,6 +93,7 @@ export async function getUserProfile(tokens: any) {
       verified_email: true
     };
   }
+  const oauth2Client = createOAuthClient();
   oauth2Client.setCredentials(tokens);
   const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
   const { data } = await oauth2.userinfo.get();
@@ -70,6 +109,7 @@ export async function listEmails(tokens: any, maxResults = 10) {
     ];
   }
   
+  const oauth2Client = createOAuthClient();
   oauth2Client.setCredentials(tokens);
   const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
   const res = await gmail.users.messages.list({ userId: 'me', maxResults });
@@ -87,9 +127,9 @@ export async function listEmails(tokens: any, maxResults = 10) {
         id: msg.id,
         threadId: msg.threadId,
         snippet: detail.data.snippet,
-        subject,
-        from,
-        date: internalDate ? new Date(internalDate).toLocaleString() : undefined
+      subject,
+      from,
+      date: internalDate ? new Date(internalDate).toLocaleString() : undefined
       });
     }
   }
@@ -107,6 +147,7 @@ export async function sendEmail(tokens: any, to: string, subject: string, body: 
     };
   }
 
+  const oauth2Client = createOAuthClient();
   oauth2Client.setCredentials(tokens);
   const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 

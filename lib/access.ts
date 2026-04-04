@@ -1,3 +1,4 @@
+import { getActiveWorkspaceId } from '@/lib/workspaces';
 import type { User } from '@supabase/supabase-js';
 
 export const APP_ROLES = ['owner', 'admin', 'manager', 'member', 'viewer'] as const;
@@ -144,7 +145,9 @@ export async function getAccessContext(
       });
     }
 
-    const primaryMembership = memberships[0];
+    const activeWorkspaceId = await getActiveWorkspaceId(supabase, user.id);
+    const primaryMembership =
+      memberships.find((membership: any) => membership.workspace_id === activeWorkspaceId) || memberships[0];
 
     const { data: workspace } = await supabase
       .from('workspaces')
