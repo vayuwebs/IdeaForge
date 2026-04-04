@@ -1,10 +1,19 @@
 "use client";
 
-import { CheckCircle2, Circle, Clock, Plus, MoreHorizontal, ChevronLeft, ChevronRight, Trash2, Loader2 } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, Plus, MoreHorizontal, ChevronLeft, ChevronRight, Trash2, Loader2, PencilLine } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { getTaskAssignmentLabel } from '@/lib/task-assignment';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 type TaskRecord = {
   id: string;
@@ -19,6 +28,14 @@ type TaskRecord = {
   assigned_team_id?: string | null;
 };
 
+type TaskFormState = {
+  title: string;
+  description: string;
+  status: string;
+  priority: string;
+  dueDate: string;
+};
+
 const columns = [
   { title: 'To Do', id: 'todo' },
   { title: 'In Progress', id: 'in_progress' },
@@ -31,6 +48,16 @@ function formatDueDate(value: string | null | undefined) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'N/A';
   return date.toISOString().slice(0, 10);
+}
+
+function buildTaskFormState(task: TaskRecord): TaskFormState {
+  return {
+    title: task.title || '',
+    description: task.description || '',
+    status: task.status || 'todo',
+    priority: task.priority || 'medium',
+    dueDate: task.due_date ? formatDueDate(task.due_date) : '',
+  };
 }
 
 export default function TasksBoardClient({
@@ -52,6 +79,9 @@ export default function TasksBoardClient({
   const [localTasks, setLocalTasks] = useState(tasks);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
+  const [editForm, setEditForm] = useState<TaskFormState | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   useEffect(() => {
     setLocalTasks(tasks);
@@ -59,6 +89,27 @@ export default function TasksBoardClient({
 
   const updatableTaskIdSet = useMemo(() => new Set(updatableTaskIds), [updatableTaskIds]);
   const deletableTaskIdSet = useMemo(() => new Set(deletableTaskIds), [deletableTaskIds]);
+
+  const selectedAssignmentLabel = useMemo(() => {
+    if (!selectedTask) return '';
+    return getTaskAssignmentLabel(selectedTask, { staffNamesById, teamNamesById });
+  }, [selectedTask, staffNamesById, teamNamesById]);
+
+  const openEditDialog = (task: TaskRecord) => {
+    if (!updatableTaskIdSet.has(task.id)) {
+      return;
+    }
+
+    setSelectedTask(task);
+    setEditForm(buildTaskFormState(task));
+    setErrorMessage(null);
+  };
+
+  const closeEditDialog = () => {
+    if (isSavingEdit) return;
+    setSelectedTask(null);
+    setEditForm(null);
+  };
 
   const moveTask = async (taskId: string, status: string) => {
     if (!updatableTaskIdSet.has(taskId)) {
@@ -90,6 +141,61 @@ export default function TasksBoardClient({
     }
   };
 
+  const saveTaskEdits = async () => {
+    if (!selectedTask || !editForm) return;
+
+    const trimmedTitle = editForm.title.trim();
+    if (!trimmedTitle) {
+      setErrorMessage('Task title is required.');
+      return;
+    }
+
+    setIsSavingEdit(true);
+    setBusyTaskId(selectedTask.id);
+    setErrorMessage(null);
+
+    const previousTasks = localTasks;
+    const optimisticTask = {
+      ...selectedTask,
+      title: trimmedTitle,
+      description: editForm.description.trim() || null,
+      status: editForm.status,
+      priority: editForm.priority,
+      due_date: editForm.dueDate || null,
+    };
+
+    setLocalTasks((current) =>
+      current.map((task) => (task.id === selectedTask.id ? optimisticTask : task))
+    );
+
+    try {
+      const res = await fetch('/api/tasks', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: selectedTask.id,
+          title: trimmedTitle,
+          description: editForm.description,
+          status: editForm.status,
+          priority: editForm.priority,
+          dueDate: editForm.dueDate || null,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to update task.');
+      setSelectedTask(data.task);
+      setEditForm(buildTaskFormState(data.task));
+      router.refresh();
+      closeEditDialog();
+    } catch (error: any) {
+      setLocalTasks(previousTasks);
+      setErrorMessage(error.message || 'Failed to update task.');
+    } finally {
+      setIsSavingEdit(false);
+      setBusyTaskId(null);
+    }
+  };
+
   const deleteTask = async (taskId: string) => {
     if (!deletableTaskIdSet.has(taskId)) {
       setErrorMessage('You do not have permission to delete this task.');
@@ -107,6 +213,9 @@ export default function TasksBoardClient({
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Failed to delete task.');
+      if (selectedTask?.id === taskId) {
+        closeEditDialog();
+      }
       router.refresh();
     } catch (error: any) {
       setLocalTasks(previousTasks);
@@ -152,7 +261,21 @@ export default function TasksBoardClient({
                   return (
                     <div
                       key={task.id}
-                      className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition-all hover:border-accent/40 hover:shadow-md"
+                      role={canUpdateTask ? 'button' : undefined}
+                      tabIndex={canUpdateTask ? 0 : -1}
+                      onClick={() => openEditDialog(task)}
+                      onKeyDown={(event) => {
+                        if (!canUpdateTask) return;
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          openEditDialog(task);
+                        }
+                      }}
+                      className={`w-full rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm transition-all ${
+                        canUpdateTask
+                          ? 'cursor-pointer hover:border-accent/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#455f87]/20'
+                          : 'cursor-default'
+                      }`}
                     >
                       <div className="mb-2 flex items-start justify-between">
                         <span
@@ -169,7 +292,16 @@ export default function TasksBoardClient({
                         )}
                       </div>
 
-                      <h4 className="mb-2 text-sm font-semibold leading-snug text-[#2a3439]">{task.title}</h4>
+                      <div className="mb-2 flex items-start justify-between gap-3">
+                        <h4 className="text-sm font-semibold leading-snug text-[#2a3439]">{task.title}</h4>
+                        {canUpdateTask && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <PencilLine className="h-3 w-3" />
+                            Edit
+                          </span>
+                        )}
+                      </div>
+
                       {task.description && (
                         <p className="line-clamp-3 text-xs leading-6 text-slate-500">{task.description}</p>
                       )}
@@ -189,14 +321,22 @@ export default function TasksBoardClient({
                       <div className="mt-4 flex items-center justify-between gap-2">
                         <div className="flex gap-2">
                           <button
-                            onClick={() => moveTask(task.id, columns[columnIndex - 1].id)}
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              moveTask(task.id, columns[columnIndex - 1].id);
+                            }}
                             disabled={isBusy || columnIndex === 0 || !canUpdateTask}
                             className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                           >
                             <ChevronLeft className="h-3 w-3" />
                           </button>
                           <button
-                            onClick={() => moveTask(task.id, columns[columnIndex + 1].id)}
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              moveTask(task.id, columns[columnIndex + 1].id);
+                            }}
                             disabled={isBusy || columnIndex === columns.length - 1 || !canUpdateTask}
                             className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                           >
@@ -205,7 +345,11 @@ export default function TasksBoardClient({
                         </div>
 
                         <button
-                          onClick={() => deleteTask(task.id)}
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            deleteTask(task.id);
+                          }}
                           disabled={isBusy || !canDeleteCurrentTask}
                           className="rounded-lg border border-red-100 px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-40"
                         >
@@ -229,6 +373,105 @@ export default function TasksBoardClient({
           );
         })}
       </div>
+
+      <Dialog open={Boolean(selectedTask)} onOpenChange={(open) => (!open ? closeEditDialog() : undefined)}>
+        <DialogContent className="max-h-[85vh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-[1.5rem] border border-[rgba(169,180,185,0.18)] bg-white p-6 shadow-[0_30px_90px_rgba(42,52,57,0.18)] sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+            <DialogDescription>
+              Update task details directly from the board. Assignment is currently {selectedAssignmentLabel || 'unassigned'}.
+            </DialogDescription>
+          </DialogHeader>
+
+          {editForm && (
+            <div className="space-y-5">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="edit-title">
+                  Title
+                </label>
+                <input
+                  id="edit-title"
+                  value={editForm.title}
+                  onChange={(event) => setEditForm((current) => current ? { ...current, title: event.target.value } : current)}
+                  className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  placeholder="Task title"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="edit-description">
+                  Description
+                </label>
+                <textarea
+                  id="edit-description"
+                  rows={4}
+                  value={editForm.description}
+                  onChange={(event) => setEditForm((current) => current ? { ...current, description: event.target.value } : current)}
+                  className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  placeholder="Task details"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="edit-status">
+                    Status
+                  </label>
+                  <select
+                    id="edit-status"
+                    value={editForm.status}
+                    onChange={(event) => setEditForm((current) => current ? { ...current, status: event.target.value } : current)}
+                    className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  >
+                    <option value="todo">To Do</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="review">In Review</option>
+                    <option value="done">Done</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="edit-priority">
+                    Priority
+                  </label>
+                  <select
+                    id="edit-priority"
+                    value={editForm.priority}
+                    onChange={(event) => setEditForm((current) => current ? { ...current, priority: event.target.value } : current)}
+                    className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-[#2a3439]" htmlFor="edit-due-date">
+                    Due Date
+                  </label>
+                  <input
+                    id="edit-due-date"
+                    type="date"
+                    value={editForm.dueDate}
+                    onChange={(event) => setEditForm((current) => current ? { ...current, dueDate: event.target.value } : current)}
+                    className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="-mx-6 -mb-6 mt-2 rounded-b-[1.5rem] bg-[#f7f4ee] px-6 py-4">
+            <Button variant="outline" onClick={closeEditDialog} disabled={isSavingEdit}>
+              Cancel
+            </Button>
+            <Button onClick={saveTaskEdits} disabled={isSavingEdit}>
+              {isSavingEdit ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
