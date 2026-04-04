@@ -8,6 +8,14 @@ import { getAccessContext, getDefaultRouteForRole } from '@/lib/access'
 import { ensureProfile } from '@/lib/profiles'
 import { syncUserWorkspaceAccess } from '@/lib/invitations'
 
+function getSafeNextPath(next: string | null) {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) {
+    return null
+  }
+
+  return next
+}
+
 export async function login(formData: FormData) {
   const supabase = createClient()
 
@@ -27,8 +35,9 @@ export async function login(formData: FormData) {
     await ensureProfile(admin as any, authData.user)
     await syncUserWorkspaceAccess(admin as any, authData.user)
     const access = await getAccessContext(supabase, authData.user)
+    const next = getSafeNextPath(formData.get('next') as string | null)
     revalidatePath('/', 'layout')
-    redirect(getDefaultRouteForRole(access.role))
+    redirect(next || getDefaultRouteForRole(access.role))
   }
 
   revalidatePath('/', 'layout')

@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { deleteNote, updateNote } from './actions'
-import { parseNoteCategory } from '@/lib/note-category'
 
 export default async function NoteDetailPage({
   params,
@@ -35,8 +34,6 @@ export default async function NoteDetailPage({
   if (!note) {
     notFound()
   }
-
-  const parsedCategory = parseNoteCategory(note.category)
 
   return (
     <div className="mx-auto min-h-screen max-w-4xl bg-background p-8">
@@ -85,7 +82,7 @@ export default async function NoteDetailPage({
           <input
             name="category"
             type="text"
-            defaultValue={parsedCategory.displayCategory}
+            defaultValue={note.category || 'General'}
             className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15"
             placeholder="e.g. Marketing, Product, Research"
           />

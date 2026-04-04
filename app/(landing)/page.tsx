@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import LandingPricingSection, { type PricingPlan } from '@/components/ui/landing-pricing-section';
 import {
   ArrowRight,
   BarChart3,
@@ -21,6 +22,56 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+
+const pricingPlans: PricingPlan[] = [
+  {
+    id: 'starter',
+    name: 'Starter',
+    description: 'Best for solo founders and early experiments getting structure in place.',
+    priceMonthly: '$9',
+    priceYearly: '$7',
+    ctaLabel: 'Start Starter',
+    featuresLabel: 'Foundation',
+    features: [
+      '1 workspace with up to 5 members',
+      'Idea evaluation and command centre access',
+      'Tasks, notes, and calendar basics',
+      'Standard workspace analytics',
+    ],
+  },
+  {
+    id: 'growth',
+    name: 'Growth',
+    description: 'Best for active startup teams that need shared execution and better visibility.',
+    priceMonthly: '$24',
+    priceYearly: '$19',
+    badge: 'Most Popular',
+    ctaLabel: 'Choose Growth',
+    featuresLabel: 'Everything in Starter, plus',
+    features: [
+      'Up to 25 members with role-aware workflows',
+      'Advanced dashboards across teams and projects',
+      'Priority AI actions for notes, meetings, and tasks',
+      'Finance and execution visibility in one workspace',
+      'Faster support for scaling teams',
+    ],
+  },
+  {
+    id: 'scale',
+    name: 'Scale',
+    description: 'Best for companies running multiple teams, managers, and serious operational load.',
+    priceMonthly: '$59',
+    priceYearly: '$47',
+    ctaLabel: 'Talk Through Scale',
+    featuresLabel: 'Everything in Growth, plus',
+    features: [
+      'Unlimited members and department-level workflows',
+      'Expanded governance and admin controls',
+      'Higher-touch onboarding and rollout support',
+      'Custom operating views for leadership teams',
+    ],
+  },
+];
 
 export default function LandingPage() {
   const [user, setUser] = useState<any>(null);
@@ -66,6 +117,11 @@ export default function LandingPage() {
               <a href="#suite" className="text-sm text-[#667085] transition hover:text-[#243041]">
                 Suite
               </a>
+              {!user && (
+                <a href="#pricing" className="text-sm text-[#667085] transition hover:text-[#243041]">
+                  Pricing
+                </a>
+              )}
             </div>
           </div>
 
@@ -104,6 +160,7 @@ export default function LandingPage() {
             <a href="#features" className="block text-sm font-medium text-[#667085]">Home</a>
             <a href="#how-it-works" className="block text-sm font-medium text-[#667085]">Modules</a>
             <a href="#suite" className="block text-sm font-medium text-[#667085]">Suite</a>
+            {!user && <a href="#pricing" className="block text-sm font-medium text-[#667085]">Pricing</a>}
           </div>
           {user ? (
             <Link
@@ -295,6 +352,8 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {!loading && !user && <LandingPricingSection plans={pricingPlans} />}
+
       <section id="testimonials" className="relative z-10 mx-auto max-w-6xl px-6 py-24 md:px-10">
         <div className="mb-16 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#98a2b3]">Testimonials</p>
@@ -362,7 +421,11 @@ export default function LandingPage() {
               <div className="mt-4 space-y-3 text-[#667085]">
                 <a href="#how-it-works" className="block transition hover:text-[#243041]">Modules</a>
                 <a href="#suite" className="block transition hover:text-[#243041]">Suite</a>
-                <Link href="/login" className="block transition hover:text-[#243041]">Pricing</Link>
+                {!user ? (
+                  <a href="#pricing" className="block transition hover:text-[#243041]">Pricing</a>
+                ) : (
+                  <Link href="/dashboard" className="block transition hover:text-[#243041]">Dashboard</Link>
+                )}
               </div>
             </div>
             <div>

@@ -4,20 +4,34 @@ import { createClient } from '@/lib/supabase/client';
 import { useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 
+function getSafeNextPath(next?: string) {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) {
+    return null;
+  }
+
+  return next;
+}
+
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: { message: string }
+  searchParams: { message?: string; next?: string }
 }) {
   const [loading, setLoading] = useState(false);
+  const nextPath = getSafeNextPath(searchParams?.next);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
     const supabase = createClient();
+    const redirectUrl = new URL('/auth/callback', window.location.origin);
+    if (nextPath) {
+      redirectUrl.searchParams.set('next', nextPath);
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: redirectUrl.toString(),
         scopes: [
           'openid',
           'email',
@@ -87,6 +101,7 @@ export default function LoginPage({
           </div>
 
           <form className="space-y-4">
+            <input type="hidden" name="next" value={nextPath || ''} />
             <div>
               <label className="block text-sm font-semibold text-slate-300 mb-1.5" htmlFor="email">
                 Email
