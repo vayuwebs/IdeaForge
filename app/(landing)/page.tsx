@@ -434,8 +434,8 @@ export default function LandingPage() {
               <p className="font-semibold text-[#243041]">Company</p>
               <div className="mt-4 space-y-3 text-[#667085]">
                 <a href="#features" className="block transition hover:text-[#243041]">About</a>
-                <Link href="/login" className="block transition hover:text-[#243041]">Privacy</Link>
-                <Link href="/login" className="block transition hover:text-[#243041]">Contact</Link>
+                <Link href="/privacy" className="block transition hover:text-[#243041]">Privacy</Link>
+                <Link href="/terms" className="block transition hover:text-[#243041]">Terms</Link>
               </div>
             </div>
           </div>
