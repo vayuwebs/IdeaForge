@@ -1,5 +1,6 @@
 "use client";
 
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
@@ -204,10 +205,12 @@ export default function AdminPage() {
                   {/* User Info */}
                   <div className="md:col-span-4 flex items-center gap-3">
                     {user.avatar_url ? (
-                      <img
+                      <Image
                         src={user.avatar_url}
-                        alt=""
-                        className="w-9 h-9 rounded-full object-cover ring-2 ring-white/10"
+                        alt={`${user.full_name || user.email || 'User'} avatar`}
+                        width={36}
+                        height={36}
+                        className="h-9 w-9 rounded-full object-cover ring-2 ring-white/10"
                       />
                     ) : (
                       <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold ring-2 ring-white/10">

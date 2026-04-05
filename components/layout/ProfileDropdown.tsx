@@ -1,5 +1,6 @@
 "use client";
 
+import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
@@ -127,9 +128,11 @@ export default function ProfileDropdown() {
         id="profile-dropdown-trigger"
       >
         {profile.avatar_url ? (
-          <img
+          <Image
             src={profile.avatar_url}
             alt={profile.full_name || 'Profile'}
+            width={32}
+            height={32}
             className="h-8 w-8 rounded-full object-cover ring-2 ring-[#e1e9ee] transition-all group-hover:ring-[#d5e3ff]"
           />
         ) : (
@@ -149,7 +152,13 @@ export default function ProfileDropdown() {
           <div className="bg-[#f0f4f7] px-4 py-3">
             <div className="flex items-center gap-3">
               {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                <Image
+                  src={profile.avatar_url}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
               ) : (
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#455f87] to-[#39537a] text-sm font-bold text-white">
                   {initials}
