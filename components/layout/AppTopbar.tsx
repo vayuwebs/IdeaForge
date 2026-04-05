@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Bell, CalendarPlus2, CheckSquare, ChevronDown, FileText, Lightbulb, MailPlus, Plus, Search, Sparkles } from "lucide-react";
 import ProfileDropdown from "@/components/layout/ProfileDropdown";
 import { withReturnTo } from "@/lib/return-to";
 
-export default function AppTopbar() {
+function AppTopbarContent() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -120,5 +120,30 @@ export default function AppTopbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+function AppTopbarFallback() {
+  return (
+    <header className="sticky top-0 z-40 flex w-full items-center justify-between gap-4 border-b border-slate-200/80 bg-[rgba(247,249,251,0.82)] px-4 py-4 backdrop-blur-xl md:px-8">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className="h-10 w-full max-w-xl rounded-full bg-[#f0f4f7]" />
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-20 rounded-full bg-[#35527d]" />
+        <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+          <div className="h-10 w-10 rounded-full bg-[#f0f4f7]" />
+          <div className="h-10 w-10 rounded-full bg-[#f0f4f7]" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default function AppTopbar() {
+  return (
+    <Suspense fallback={<AppTopbarFallback />}>
+      <AppTopbarContent />
+    </Suspense>
   );
 }

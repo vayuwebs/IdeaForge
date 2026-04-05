@@ -2,7 +2,7 @@
 
 import { FileText, Loader2, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +20,7 @@ type NoteRecord = {
   display_date?: string;
 };
 
-export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
+function NotesGridClientContent({ notes }: { notes: NoteRecord[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -139,5 +139,46 @@ export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
         })}
       </div>
     </>
+  );
+}
+
+function NotesGridFallback({ notes }: { notes: NoteRecord[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {notes.map((note) => (
+        <div
+          key={note.id}
+          className="group flex h-48 flex-col rounded-[1rem] bg-white p-5 text-left shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]"
+        >
+          <div className="mb-3 flex items-start justify-between">
+            <div className="rounded-xl bg-[#d5e3ff] p-2 text-[#455f87]">
+              <FileText className="h-5 w-5" />
+            </div>
+          </div>
+          <h3 className="mb-2 line-clamp-2 text-base font-semibold leading-tight text-[#2a3439]">
+            {note.title || 'Untitled Note'}
+          </h3>
+          <p className="mb-auto line-clamp-3 text-xs font-medium text-slate-500">
+            {note.content || 'No content yet.'}
+          </p>
+          <div className="mt-4 flex items-center justify-between pt-3">
+            <span className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
+              {note.display_date || ''}
+            </span>
+            <span className="rounded-full bg-[#f0f4f7] px-2.5 py-1 text-[10px] font-medium text-[#566166]">
+              {note.category || 'General'}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function NotesGridClient({ notes }: { notes: NoteRecord[] }) {
+  return (
+    <Suspense fallback={<NotesGridFallback notes={notes} />}>
+      <NotesGridClientContent notes={notes} />
+    </Suspense>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ComponentProps, MouseEvent, useEffect, useRef, useState } from 'react';
+import { ComponentProps, MouseEvent, Suspense, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useGlobalActionLock } from '@/components/ui/action-lock-provider';
 
@@ -11,7 +11,7 @@ type SubmitButtonProps = Omit<ComponentProps<'button'>, 'children' | 'type'> & {
   pendingLabel?: string;
 };
 
-export default function SubmitButton({
+function SubmitButtonInner({
   label,
   pendingLabel,
   className,
@@ -101,5 +101,26 @@ export default function SubmitButton({
         label
       )}
     </button>
+  );
+}
+
+export default function SubmitButton(props: SubmitButtonProps) {
+  const { label, pendingLabel: _pendingLabel, className, disabled = false, ...buttonProps } = props;
+
+  return (
+    <Suspense
+      fallback={
+        <button
+          type="submit"
+          disabled={disabled}
+          className={className}
+          {...buttonProps}
+        >
+          {label}
+        </button>
+      }
+    >
+      <SubmitButtonInner {...props} />
+    </Suspense>
   );
 }
