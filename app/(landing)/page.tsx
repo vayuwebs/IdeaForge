@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import LandingPricingSection, { type PricingPlan } from '@/components/ui/landing-pricing-section';
+import { BILLING_PLANS } from '@/lib/billing/plans';
 import {
   ArrowRight,
   BarChart3,
@@ -24,55 +25,17 @@ import {
   Zap,
 } from 'lucide-react';
 
-const pricingPlans: PricingPlan[] = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    description: 'Best for solo founders and early experiments getting structure in place.',
-    priceMonthly: '$9',
-    priceYearly: '$7',
-    ctaLabel: 'Start Starter',
-    featuresLabel: 'Foundation',
-    features: [
-      '1 workspace with up to 5 members',
-      'Idea evaluation and command centre access',
-      'Tasks, notes, and calendar basics',
-      'Standard workspace analytics',
-    ],
-  },
-  {
-    id: 'growth',
-    name: 'Growth',
-    description: 'Best for active startup teams that need shared execution and better visibility.',
-    priceMonthly: '$24',
-    priceYearly: '$19',
-    badge: 'Most Popular',
-    ctaLabel: 'Choose Growth',
-    featuresLabel: 'Everything in Starter, plus',
-    features: [
-      'Up to 25 members with role-aware workflows',
-      'Advanced dashboards across teams and projects',
-      'Priority AI actions for notes, meetings, and tasks',
-      'Finance and execution visibility in one workspace',
-      'Faster support for scaling teams',
-    ],
-  },
-  {
-    id: 'scale',
-    name: 'Scale',
-    description: 'Best for companies running multiple teams, managers, and serious operational load.',
-    priceMonthly: '$59',
-    priceYearly: '$47',
-    ctaLabel: 'Talk Through Scale',
-    featuresLabel: 'Everything in Growth, plus',
-    features: [
-      'Unlimited members and department-level workflows',
-      'Expanded governance and admin controls',
-      'Higher-touch onboarding and rollout support',
-      'Custom operating views for leadership teams',
-    ],
-  },
-];
+const pricingPlans: PricingPlan[] = BILLING_PLANS.map((plan) => ({
+  id: plan.id,
+  name: plan.name,
+  description: plan.marketing.description,
+  priceMonthly: plan.pricing.monthly.displayPrice,
+  priceYearly: plan.pricing.yearly.displayPrice,
+  badge: plan.badge,
+  ctaLabel: plan.marketing.ctaLabel,
+  featuresLabel: plan.marketing.featuresLabel,
+  features: plan.marketing.features,
+}));
 
 export default function LandingPage() {
   const router = useRouter();
@@ -167,15 +130,14 @@ export default function LandingPage() {
               <Settings size={16} />
             </button>
             {loading ? (
-              <div className="h-8 w-8 animate-pulse rounded-full bg-[#e3e7ee]" />
+              <div className="h-10 w-32 animate-pulse rounded-full bg-[#e3e7ee]" />
             ) : (
-              <button
-                type="button"
-                onClick={() => router.push(launchHref)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#26466f] text-xs font-semibold text-white transition hover:opacity-90"
+              <Link
+                href={launchHref}
+                className="inline-flex items-center justify-center rounded-full bg-[#26466f] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(38,70,111,0.18)] transition hover:-translate-y-0.5 hover:bg-[#1f3b61]"
               >
-                {user?.email?.[0]?.toUpperCase() ?? 'I'}
-              </button>
+                {user ? 'Launch Workspace' : 'Login'}
+              </Link>
             )}
           </div>
 

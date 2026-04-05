@@ -20,7 +20,7 @@ export function resolveNoteFolder(options: {
 export function getUniqueNoteFolders(
   values: Array<string | null | undefined>
 ) {
-  return [...new Set(values.map((value) => normalizeNoteFolder(value)))].sort(
+  return Array.from(new Set(values.map((value) => normalizeNoteFolder(value)))).sort(
     (a, b) => a.localeCompare(b)
   );
 }

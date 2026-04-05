@@ -24,7 +24,14 @@ export function isMissingRelationError(
   const matchesCode = error?.code === 'PGRST205' || message.includes('could not find the table');
   if (!matchesCode) return false;
   if (!relationName) return true;
-  return message.includes(`'${relationName.toLowerCase()}'`);
+  const normalizedRelationName = relationName.toLowerCase();
+  return (
+    message.includes(`'${normalizedRelationName}'`) ||
+    message.includes(`'public.${normalizedRelationName}'`) ||
+    message.includes(`"${normalizedRelationName}"`) ||
+    message.includes(`"public.${normalizedRelationName}"`) ||
+    message.includes(`.${normalizedRelationName}`)
+  );
 }
 
 export async function safeSelectList<T>(

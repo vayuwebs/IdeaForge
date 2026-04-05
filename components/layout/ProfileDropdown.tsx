@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, Shield, ChevronDown, Building2, Loader2 } from 'lucide-react';
+import { LogOut, User, Shield, ChevronDown, Building2, Loader2, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import type { AppRole } from '@/lib/access';
 
@@ -30,7 +30,9 @@ export default function ProfileDropdown() {
     const supabase = createClient();
 
     async function loadProfile() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         setLoading(false);
         return;
@@ -50,7 +52,6 @@ export default function ProfileDropdown() {
           role: profileData.role || 'user',
         });
       } else {
-        // Fallback if profile doesn't exist yet
         setProfile({
           id: user.id,
           full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
@@ -82,7 +83,6 @@ export default function ProfileDropdown() {
     loadAccess();
   }, []);
 
-  // Close on click outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -102,9 +102,10 @@ export default function ProfileDropdown() {
   };
 
   const initials = profile?.full_name
-    ? profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+    ? profile.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
     : email?.[0]?.toUpperCase() || '?';
   const roleLabel = accessRole.charAt(0).toUpperCase() + accessRole.slice(1);
+  const canAccessAdmin = accessRole === 'owner' || accessRole === 'admin';
 
   if (loading) {
     return <div className="h-9 w-9 animate-pulse rounded-full bg-[#e1e9ee]" />;
@@ -112,7 +113,7 @@ export default function ProfileDropdown() {
 
   if (!profile) {
     return (
-      <Link href="/login" className="px-4 py-2 bg-accent text-white text-sm font-semibold rounded-lg hover:opacity-90 transition-opacity">
+      <Link href="/login" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">
         Sign In
       </Link>
     );
@@ -136,21 +137,19 @@ export default function ProfileDropdown() {
             {initials}
           </div>
         )}
-        <div className="hidden lg:block text-left">
+        <div className="hidden text-left lg:block">
           <p className="text-xs font-semibold leading-none text-[#2a3439]">{profile.full_name || 'User'}</p>
           <p className="mt-0.5 text-[10px] leading-none text-[#717c82]">{email}</p>
         </div>
         <ChevronDown size={14} className={`text-[#717c82] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
 
-      {/* Dropdown Menu */}
       {open && (
-        <div className="absolute right-0 top-full z-[100] mt-2 w-64 overflow-hidden rounded-[1.25rem] bg-[#f7f9fb] shadow-[0_30px_60px_rgba(42,52,57,0.08)] ring-1 ring-[rgba(169,180,185,0.12)] animate-in fade-in slide-in-from-top-2 duration-200">
-          {/* Header */}
+        <div className="animate-in fade-in slide-in-from-top-2 absolute right-0 top-full z-[100] mt-2 w-64 overflow-hidden rounded-[1.25rem] bg-[#f7f9fb] shadow-[0_30px_60px_rgba(42,52,57,0.08)] ring-1 ring-[rgba(169,180,185,0.12)] duration-200">
           <div className="bg-[#f0f4f7] px-4 py-3">
             <div className="flex items-center gap-3">
               {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
+                <img src={profile.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
               ) : (
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#455f87] to-[#39537a] text-sm font-bold text-white">
                   {initials}
@@ -171,7 +170,6 @@ export default function ProfileDropdown() {
             </div>
           </div>
 
-          {/* Menu Items */}
           <div className="py-2">
             <Link
               href="/dashboard"
@@ -181,14 +179,33 @@ export default function ProfileDropdown() {
               <User size={16} className="text-slate-400" />
               My Dashboard
             </Link>
+            {canAccessAdmin && (
+              <Link
+                href="/billing"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
+              >
+                <CreditCard size={16} className="text-slate-400" />
+                Billing
+              </Link>
+            )}
+            {canAccessAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#2a3439] transition-colors hover:bg-white"
+              >
+                <Shield size={16} className="text-indigo-500" />
+                Admin Panel
+              </Link>
+            )}
           </div>
 
-          {/* Sign Out */}
           <div className="border-t border-[rgba(169,180,185,0.12)] py-2">
             <button
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors w-full text-left"
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
             >
               {isSigningOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
               {isSigningOut ? 'Signing Out...' : 'Sign Out'}

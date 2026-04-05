@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 // The client you created from the Server-Side Auth instructions
+import {
+  SELECTED_BILLING_COOKIE,
+  SELECTED_PLAN_COOKIE,
+  readBillingSelectionFromCookies,
+} from '@/lib/billing/selection'
+import { upsertWorkspaceSubscription } from '@/lib/billing/workspace-billing'
 import { createClient } from '@/lib/supabase/server'
 import { ensureProfile } from '@/lib/profiles'
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session'
@@ -24,9 +31,24 @@ export async function GET(request: Request) {
       if (user) {
         try {
           const admin = createAdminClient()
+          const cookieStore = cookies()
 
           await ensureProfile(admin as any, user)
-          await syncUserWorkspaceAccess(admin as any, user)
+          const workspaceState = await syncUserWorkspaceAccess(admin as any, user)
+          const selection = readBillingSelectionFromCookies(cookieStore)
+
+          if (selection && workspaceState.workspaceId) {
+            await upsertWorkspaceSubscription(admin as any, {
+              workspaceId: workspaceState.workspaceId,
+              userId: user.id,
+              planId: selection.planId,
+              billingCycle: selection.billingCycle,
+              status: 'pending',
+            })
+
+            cookieStore.set(SELECTED_PLAN_COOKIE, '', { path: '/', maxAge: 0, sameSite: 'lax' })
+            cookieStore.set(SELECTED_BILLING_COOKIE, '', { path: '/', maxAge: 0, sameSite: 'lax' })
+          }
 
           const provider = user.app_metadata?.provider
           const googleTokens = await getGoogleTokensFromSupabaseSession(supabase)

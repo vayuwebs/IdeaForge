@@ -12,6 +12,7 @@ import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account'
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session'
 import { sendEmail } from '@/lib/gmail'
 import { guardSubmission } from '@/lib/submission-guard'
+import { isMissingRelationError } from '@/lib/supabase-schema'
 
 function slugify(value: string) {
   return value
@@ -628,4 +629,70 @@ export async function removeTeamMember(formData: FormData) {
 
   revalidatePath('/management/teams')
   redirect('/management/teams')
+}
+
+export async function sendTeamMessage(formData: FormData) {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login?message=Must be logged in')
+  }
+
+  const access = await getAccessContext(supabase, user)
+  const admin = createAdminClient()
+  await ensureProfile(admin as any, user)
+
+  const workspaceId = (await getActiveWorkspaceId(supabase, user.id)) || access.workspace?.id
+  const teamId = String(formData.get('teamId') || '').trim()
+  const message = String(formData.get('message') || '').trim()
+
+  if (!workspaceId || !teamId || !message) {
+    redirect(`/management/teams${teamId ? `?team=${teamId}&error=missing-team-message-fields` : '?error=missing-team-message-fields'}`)
+  }
+
+  const { data: team, error: teamLookupError } = await admin
+    .from('teams')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('id', teamId)
+    .maybeSingle()
+
+  if (teamLookupError || !team) {
+    console.error('Send team message lookup error', teamLookupError)
+    redirect(`/management/teams?team=${teamId}&error=invalid-team`)
+  }
+
+  const selectedTeamAccess = access.teams.find((teamMembership) => teamMembership.id === teamId)
+  const canSendMessage =
+    access.role === 'owner' ||
+    access.role === 'admin' ||
+    access.managedTeamIds.includes(teamId) ||
+    (selectedTeamAccess && selectedTeamAccess.role !== 'viewer')
+
+  if (!canSendMessage) {
+    redirect(`/management/teams?team=${teamId}&error=team-chat-readonly`)
+  }
+
+  const { error } = await admin
+    .from('team_messages')
+    .insert({
+      workspace_id: workspaceId,
+      team_id: teamId,
+      user_id: user.id,
+      body: message.slice(0, 1500),
+    })
+
+  if (error) {
+    console.error('Send team message error', error)
+    if (isMissingRelationError(error, 'team_messages')) {
+      redirect(`/management/teams?team=${teamId}&error=team-chat-not-configured`)
+    }
+    redirect(`/management/teams?team=${teamId}&error=team-message-send-failed`)
+  }
+
+  revalidatePath('/management/teams')
+  redirect(`/management/teams?team=${teamId}`)
 }

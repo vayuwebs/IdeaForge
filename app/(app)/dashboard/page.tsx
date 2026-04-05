@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAccessContext } from '@/lib/access';
+import { getBillingPlan } from '@/lib/billing/plans';
+import { getWorkspaceBillingSummary } from '@/lib/billing/workspace-billing';
 import { getUserDisplayName } from '@/lib/profiles';
 import { getGoogleTokensFromSupabaseSession } from '@/lib/google-session';
 import { getPrimaryGoogleAccount, getGoogleTokens } from '@/lib/google-account';
@@ -75,6 +77,10 @@ export default async function DashboardPage() {
   const firstName = ownerName.split(' ')[0] || 'there';
   const roleLabel = access.role.charAt(0).toUpperCase() + access.role.slice(1);
   const workspaceName = access.workspace?.name || 'IdeaForge Workspace';
+  const billingSummary = access.workspace?.id
+    ? await getWorkspaceBillingSummary(supabase, access.workspace.id)
+    : null;
+  const currentPlan = billingSummary ? getBillingPlan(billingSummary.planId) : null;
 
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -315,6 +321,31 @@ export default async function DashboardPage() {
           ))}
         </section>
 
+        {access.canManageWorkspace && (!billingSummary || billingSummary.status !== 'active') ? (
+          <section className="mb-10 rounded-2xl border border-[#d8e0e8] bg-[#fff7ed] p-6 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#c26b27]">Billing Action</p>
+                <h3 className="mt-2 text-2xl font-semibold tracking-tight text-[#2a3439]">
+                  {currentPlan ? `${currentPlan.name} is selected but not active yet.` : 'Choose a workspace plan to unlock billing.'}
+                </h3>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#7b5d42]">
+                  {currentPlan
+                    ? `${workspaceName} is queued for ${currentPlan.pricing[billingSummary?.billingCycle || 'monthly'].displayPrice} ${billingSummary?.billingCycle === 'yearly' ? 'yearly' : 'monthly'} billing. Authorize the selected plan in demo billing to activate it.`
+                    : 'You have the pricing table wired up already. The last step is activating a workspace plan in demo billing.'}
+                </p>
+              </div>
+              <Link
+                href="/billing"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#455f87] px-5 py-3 text-sm font-medium text-white shadow-[0_18px_36px_rgba(69,95,135,0.16)] transition-all hover:bg-[#39537a]"
+              >
+                Open Billing
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </section>
+        ) : null}
+
         <div className="mb-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
             <div className="mb-4 flex items-start justify-between">
@@ -519,3 +550,4 @@ export default async function DashboardPage() {
     </div>
   );
 }
+
