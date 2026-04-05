@@ -8,6 +8,11 @@ const inter = Inter({ subsets: ['latin'] })
 export const metadata: Metadata = {
   title: 'IdeaForge - AI Workspace for Operations and Execution',
   description: 'Run startup operations with role-based dashboards, team management, task execution, finance tracking, and AI-powered idea evaluation.',
+  icons: {
+    icon: '/favicon.svg?v=2',
+    shortcut: '/favicon.svg?v=2',
+    apple: '/favicon.svg?v=2',
+  },
 }
 
 export default function RootLayout({
