@@ -13,7 +13,7 @@ export default function AppLayout({
     <ActionLockProvider>
       <div className="h-screen bg-background text-foreground overflow-hidden">
         <Sidebar />
-        <main className="md:ml-[248px] h-screen flex flex-col min-w-0 overflow-x-hidden">
+        <main className="md:ml-[72px] h-screen flex flex-col min-w-0 overflow-x-hidden">
           <AppTopbar />
           <div className="flex-1 overflow-y-auto">
             {children}

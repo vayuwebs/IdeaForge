@@ -59,12 +59,16 @@ export default function LoginPage({
     mode: "signin" | "signup";
     email: string;
     password: string;
+    inviteCode?: string;
   }) => {
     setAuthMode(payload.mode);
 
     const formData = new FormData();
     formData.set("email", payload.email);
     formData.set("password", payload.password);
+    if (payload.inviteCode) {
+      formData.set("inviteCode", payload.inviteCode);
+    }
     if (nextPath) {
       formData.set("next", nextPath);
     }

@@ -696,3 +696,78 @@ export async function sendTeamMessage(formData: FormData) {
   revalidatePath('/management/teams')
   redirect(`/management/teams?team=${teamId}`)
 }
+export async function generateTeamInviteCode(formData: FormData) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    redirect('/login');
+  }
+
+  const access = await getAccessContext(supabase, user);
+  const teamId = formData.get('teamId') as string;
+  if (!teamId || !(access.canManageTeams && (access.role === 'owner' || access.role === 'admin' || access.managedTeamIds.includes(teamId)))) {
+    redirect('/management/teams?error=Not+authorized');
+  }
+
+  const code = Math.random().toString(36).substring(2, 10).toUpperCase();
+  const admin = createAdminClient();
+  const { error } = await (admin as any).from('teams').update({ invite_code: code }).eq('id', teamId);
+
+  if (error) {
+    redirect('/management/teams?error=' + encodeURIComponent(error.message));
+  }
+
+  revalidatePath('/management/teams');
+  redirect(`/management/teams?team=${teamId}&success=Invite+code+generated`);
+}
+
+export async function joinTeamWithCode(formData: FormData) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const inviteCode = formData.get('inviteCode') as string;
+  if (!inviteCode) {
+    redirect('/management/teams?error=Missing+invite+code');
+  }
+
+  const admin = createAdminClient();
+  
+  // Re-use the existing processInviteCode function
+  // But wait, processInviteCode uses lib/invitations
+  // So let's import it here if possible, but actually we can just inline it since it's short,
+  // or we can just import it. Let's inline it to avoid import issues.
+  
+  try {
+    const { data: team, error: teamError } = await (admin as any)
+      .from('teams')
+      .select('id, workspace_id')
+      .eq('invite_code', inviteCode.trim())
+      .maybeSingle();
+
+    if (teamError || !team) {
+      redirect('/management/teams?error=Invalid+or+expired+invitation+code');
+    }
+
+    await (admin as any).from('workspace_members').upsert({
+      workspace_id: team.workspace_id,
+      user_id: user.id,
+      role: 'member',
+      status: 'active',
+      joined_at: new Date().toISOString(),
+    }, { onConflict: 'workspace_id,user_id' });
+
+    await (admin as any).from('team_members').upsert({
+      team_id: team.id,
+      user_id: user.id,
+      role: 'member',
+      joined_at: new Date().toISOString(),
+    }, { onConflict: 'team_id,user_id' });
+    
+  } catch (error: any) {
+    redirect('/management/teams?error=' + encodeURIComponent(error.message));
+  }
+
+  revalidatePath('/management/teams');
+  redirect('/management/teams?success=Successfully+joined+team');
+}

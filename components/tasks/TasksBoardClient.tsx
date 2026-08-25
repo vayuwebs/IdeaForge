@@ -84,6 +84,11 @@ export default function TasksBoardClient({
   const [editForm, setEditForm] = useState<TaskFormState | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
+  // Drag and drop state
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
+  const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
+
   useEffect(() => {
     setLocalTasks(tasks);
   }, [tasks]);
@@ -239,7 +244,7 @@ export default function TasksBoardClient({
           const colTasks = localTasks.filter((task) => (task.status || 'todo') === col.id);
 
           return (
-            <div key={col.id} className="flex w-[280px] shrink-0 flex-col sm:w-80">
+            <div key={col.id} className="flex flex-1 shrink-0 flex-col min-w-[250px] max-w-[320px]">
               <div className="mb-4 flex items-center justify-between px-1">
                 <h3 className="flex items-center gap-2 font-bold text-navy">
                   {col.title}
@@ -252,12 +257,55 @@ export default function TasksBoardClient({
                 </button>
               </div>
 
-              <div className="flex-1 space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+              <div 
+                className={`flex-1 space-y-3 rounded-2xl border ${dragOverColumnId === col.id && !dragOverTaskId ? 'border-[#455f87] bg-[#455f87]/5' : 'border-slate-100 bg-slate-50'} p-3 transition-colors`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (draggedTaskId) {
+                    setDragOverColumnId(col.id);
+                  }
+                }}
+                onDragLeave={() => {
+                  setDragOverColumnId(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOverColumnId(null);
+                  if (!draggedTaskId) return;
+
+                  const draggedTask = localTasks.find(t => t.id === draggedTaskId);
+                  if (!draggedTask) return;
+
+                  // Move to end of column
+                  if (draggedTask.status !== col.id) {
+                    setLocalTasks(current => {
+                      const newTasks = [...current];
+                      const draggedIndex = newTasks.findIndex(t => t.id === draggedTaskId);
+                      const [removed] = newTasks.splice(draggedIndex, 1);
+                      removed.status = col.id;
+                      newTasks.push(removed);
+                      return newTasks;
+                    });
+                    moveTask(draggedTaskId, col.id);
+                  } else {
+                    // Reorder to end of same column
+                    setLocalTasks(current => {
+                      const newTasks = [...current];
+                      const draggedIndex = newTasks.findIndex(t => t.id === draggedTaskId);
+                      const [removed] = newTasks.splice(draggedIndex, 1);
+                      newTasks.push(removed);
+                      return newTasks;
+                    });
+                  }
+                  setDraggedTaskId(null);
+                }}
+              >
                 {colTasks.map((task) => {
                   const isBusy = busyTaskId === task.id;
                   const assignmentLabel = getTaskAssignmentLabel(task, { staffNamesById, teamNamesById });
                   const canUpdateTask = updatableTaskIdSet.has(task.id);
                   const canDeleteCurrentTask = deletableTaskIdSet.has(task.id);
+                  const isDragOver = dragOverTaskId === task.id;
 
                   return (
                     <div
@@ -272,42 +320,79 @@ export default function TasksBoardClient({
                           openEditDialog(task);
                         }
                       }}
-                      className={`w-full rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm transition-all ${
-                        canUpdateTask
-                          ? 'cursor-pointer hover:border-accent/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#455f87]/20'
-                          : 'cursor-default'
-                      }`}
-                    >
-                      <div className="mb-2 flex items-start justify-between">
-                        <span
-                          className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${
-                            task.ai_risk_flag ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-accent'
-                          }`}
-                        >
-                          {task.ai_risk_flag ? 'At Risk' : task.priority || 'Normal'}
-                        </span>
-                        {col.id === 'done' ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <Circle className="h-4 w-4 text-slate-300" />
-                        )}
-                      </div>
+                      draggable={canUpdateTask}
+                      onDragStart={(e) => {
+                        if (!canUpdateTask) return;
+                        setDraggedTaskId(task.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragEnd={() => {
+                        setDraggedTaskId(null);
+                        setDragOverTaskId(null);
+                        setDragOverColumnId(null);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation(); // Don't trigger column drop
+                        if (draggedTaskId && draggedTaskId !== task.id) {
+                          setDragOverTaskId(task.id);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverTaskId === task.id) {
+                          setDragOverTaskId(null);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        if (!draggedTaskId || draggedTaskId === task.id) {
+                          setDragOverTaskId(null);
+                          setDraggedTaskId(null);
+                          return;
+                        }
+                        
+                        const draggedTask = localTasks.find(t => t.id === draggedTaskId);
+                        if (!draggedTask) {
+                          setDragOverTaskId(null);
+                          setDraggedTaskId(null);
+                          return;
+                        }
 
+                        setLocalTasks(current => {
+                           const newTasks = [...current];
+                           const draggedIndex = newTasks.findIndex(t => t.id === draggedTaskId);
+                           const dropIndex = newTasks.findIndex(t => t.id === task.id);
+                           
+                           const [removed] = newTasks.splice(draggedIndex, 1);
+                           removed.status = task.status;
+                           
+                           newTasks.splice(dropIndex, 0, removed);
+                           return newTasks;
+                        });
+
+                        if (draggedTask.status !== task.status) {
+                           moveTask(draggedTaskId, task.status || 'todo');
+                        }
+                        
+                        setDragOverTaskId(null);
+                        setDraggedTaskId(null);
+                      }}
+                      className={`w-full rounded-xl border bg-white p-4 text-left shadow-sm transition-all ${
+                        isDragOver ? 'border-[#455f87] border-t-[3px]' : 'border-slate-100'
+                      } ${
+                        canUpdateTask
+                          ? 'cursor-grab active:cursor-grabbing hover:border-accent/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#455f87]/20'
+                          : 'cursor-default'
+                      } ${draggedTaskId === task.id ? 'opacity-50' : 'opacity-100'}`}
+                    >
                       <div className="mb-2 flex items-start justify-between gap-3">
                         <h4 className="text-sm font-semibold leading-snug text-[#2a3439]">{task.title}</h4>
-                        {canUpdateTask && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                            <PencilLine className="h-3 w-3" />
-                            Edit
-                          </span>
-                        )}
+                        {isBusy && <Loader2 className="h-4 w-4 animate-spin text-accent shrink-0" />}
                       </div>
 
-                      {task.description && (
-                        <p className="line-clamp-3 text-xs leading-6 text-slate-500">{task.description}</p>
-                      )}
-
-                      <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
+                      <div className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
                         {assignmentLabel}
                       </div>
 
@@ -316,7 +401,6 @@ export default function TasksBoardClient({
                           <Clock className="h-3.5 w-3.5" />
                           Due {formatDueDate(task.due_date)}
                         </div>
-                        {isBusy && <Loader2 className="h-4 w-4 animate-spin text-accent" />}
                       </div>
 
                       <div className="mt-4 flex items-center justify-between gap-2">
@@ -476,3 +560,4 @@ export default function TasksBoardClient({
     </>
   );
 }
+

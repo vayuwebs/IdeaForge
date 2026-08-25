@@ -75,7 +75,14 @@ export async function signup(formData: FormData) {
     password: formData.get('password') as string,
   }
 
-  const { error } = await supabase.auth.signUp(data)
+  const inviteCode = formData.get('inviteCode') as string | null
+
+  const { error } = await supabase.auth.signUp({
+    ...data,
+    options: {
+      data: inviteCode ? { invite_code: inviteCode.trim() } : undefined
+    }
+  })
 
   if (error) {
     redirect('/login?message=' + encodeURIComponent(error.message))

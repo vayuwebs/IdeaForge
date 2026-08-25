@@ -12,6 +12,8 @@ import {
   assignMemberToTeam,
   createWorkspaceTeam,
   deleteWorkspaceInvite,
+  generateTeamInviteCode,
+  joinTeamWithCode,
   inviteWorkspaceMember,
   removeTeamMember,
   removeWorkspaceMember,
@@ -77,7 +79,7 @@ export default async function TeamsPage({
 
   const [{ data: teams }, { data: workspaceMembers }, { data: invites }, { data: profiles }, { data: teamMembers }] = await Promise.all([
     workspaceId && canViewWorkspaceData
-      ? admin.from('teams').select('id,name,slug,description,manager_id,created_at').eq('workspace_id', workspaceId).order('created_at', { ascending: false })
+      ? admin.from('teams').select('id,name,slug,description,manager_id,invite_code,created_at').eq('workspace_id', workspaceId).order('created_at', { ascending: false })
       : Promise.resolve({ data: [] as any[] }),
     workspaceId && canViewWorkspaceData
       ? admin.from('workspace_members').select('user_id,role,status').eq('workspace_id', workspaceId).eq('status', 'active')
@@ -179,6 +181,17 @@ export default async function TeamsPage({
           <div className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"><MailPlus className="h-6 w-6 text-accent" /><h2 className="mt-4 text-lg font-bold text-navy">Pending Invites</h2><p className="mt-2 text-3xl font-bold text-navy">{pendingInviteCount}</p><p className="mt-2 text-sm leading-7 text-slate-600">People invited to join the workspace or a team.</p></div>
         </section>
 
+        <section className="mt-8">
+          <form action={joinTeamWithCode} className="rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm lg:w-1/2">
+            <h2 className="text-xl font-bold text-navy">Join Team with Invite Code</h2>
+            <p className="mt-2 text-sm leading-7 text-slate-600">Have an invitation code? Enter it here to join the team instantly.</p>
+            <div className="mt-6 flex flex-col md:flex-row items-center gap-4">
+              <input name="inviteCode" required className="w-full rounded-2xl bg-[#f0f4f7] px-4 py-3 text-sm text-[#2a3439] focus:outline-none focus:ring-2 focus:ring-[#455f87]/15" placeholder="Enter Invite Code" />
+              <TeamFormSubmitButton label="Join Team" pendingLabel="Joining..." />
+            </div>
+          </form>
+        </section>
+
         {(access.canManageTeams || access.canManageWorkspace) && (
           <section className="mt-8 grid gap-6 lg:grid-cols-2">
             {access.canManageTeams && (
@@ -271,10 +284,31 @@ export default async function TeamsPage({
                       <h3 className="text-lg font-semibold text-navy">{selectedTeam.name}</h3>
                       <p className="mt-1 text-sm text-slate-500">{selectedTeam.description || 'No description added yet.'}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMembers.length} members</span>
-                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMessages.length} chat messages</span>
-                      <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamManager?.displayName || 'No manager'}</span>
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMembers.length} members</span>
+                        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamMessages.length} chat messages</span>
+                        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-[#455f87]">{selectedTeamManager?.displayName || 'No manager'}</span>
+                      </div>
+                      {canManageSelectedTeam && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-xs font-semibold text-slate-500">Invite Code:</span>
+                          {selectedTeam.invite_code ? (
+                            <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                              <code className="text-xs font-mono font-bold text-navy">{selectedTeam.invite_code}</code>
+                              <form action={generateTeamInviteCode}>
+                                <input type="hidden" name="teamId" value={selectedTeam.id} />
+                                <button type="submit" className="text-[10px] text-accent hover:underline">Regenerate</button>
+                              </form>
+                            </div>
+                          ) : (
+                            <form action={generateTeamInviteCode}>
+                              <input type="hidden" name="teamId" value={selectedTeam.id} />
+                              <button type="submit" className="text-xs text-white bg-[#455f87] px-3 py-1 rounded-full hover:bg-navy transition">Generate Code</button>
+                            </form>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 

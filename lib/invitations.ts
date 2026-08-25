@@ -14,6 +14,39 @@ function getTeamRoleFromInvite(role: string | null | undefined) {
   return 'member';
 }
 
+export async function processInviteCode(supabase: any, user: User, inviteCode: string) {
+  const { data: team, error: teamError } = await supabase
+    .from('teams')
+    .select('id, workspace_id')
+    .eq('invite_code', inviteCode)
+    .maybeSingle();
+
+  if (teamError || !team) {
+    throw new Error('Invalid or expired invitation code.');
+  }
+
+  const { error: wError } = await supabase.from('workspace_members').upsert({
+    workspace_id: team.workspace_id,
+    user_id: user.id,
+    role: 'member',
+    status: 'active',
+    joined_at: new Date().toISOString(),
+  }, { onConflict: 'workspace_id,user_id' });
+  
+  if (wError) throw wError;
+
+  const { error: tError } = await supabase.from('team_members').upsert({
+    team_id: team.id,
+    user_id: user.id,
+    role: 'member',
+    joined_at: new Date().toISOString(),
+  }, { onConflict: 'team_id,user_id' });
+
+  if (tError) throw tError;
+
+  return team;
+}
+
 export async function acceptPendingWorkspaceInvites(supabase: any, user: User) {
   if (!user.email) {
     return { acceptedCount: 0 };
@@ -87,6 +120,20 @@ export async function acceptPendingWorkspaceInvites(supabase: any, user: User) {
 }
 
 export async function syncUserWorkspaceAccess(supabase: any, user: User) {
+  let inviteCodeProcessed = false;
+  if (user.user_metadata?.invite_code) {
+    try {
+      await processInviteCode(supabase, user, user.user_metadata.invite_code);
+      inviteCodeProcessed = true;
+      // Clear it
+      await supabase.auth.admin.updateUserById(user.id, {
+        user_metadata: { ...user.user_metadata, invite_code: null }
+      });
+    } catch (err) {
+      console.error('Failed to process invite code on sync:', err);
+    }
+  }
+
   const inviteResult = await acceptPendingWorkspaceInvites(supabase, user);
 
   const { data: membership } = await supabase
@@ -100,13 +147,13 @@ export async function syncUserWorkspaceAccess(supabase: any, user: User) {
   if (membership?.workspace_id) {
     return {
       workspaceId: membership.workspace_id,
-      acceptedInviteCount: inviteResult.acceptedCount,
+      acceptedInviteCount: inviteResult.acceptedCount + (inviteCodeProcessed ? 1 : 0),
     };
   }
 
   const workspaceId = await ensureWorkspaceForUser(supabase, user);
   return {
     workspaceId,
-    acceptedInviteCount: inviteResult.acceptedCount,
+    acceptedInviteCount: inviteResult.acceptedCount + (inviteCodeProcessed ? 1 : 0),
   };
 }

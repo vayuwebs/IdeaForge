@@ -26,6 +26,7 @@ interface SwapFormProps {
     mode: "signin" | "signup";
     email: string;
     password: string;
+    inviteCode?: string;
   }) => void | Promise<void>;
   message?: string;
   isGoogleLoading?: boolean;
@@ -59,6 +60,7 @@ export const SwapForm: FC<SwapFormProps> = ({
   const mergedTexts = { ...DEFAULT_TEXTS, ...texts };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
 
   const variants: Variants = {
     initial: {
@@ -91,6 +93,7 @@ export const SwapForm: FC<SwapFormProps> = ({
       mode: isSignIn ? "signin" : "signup",
       email: email.trim(),
       password,
+      inviteCode: inviteCode.trim(),
     });
   };
 
@@ -183,6 +186,22 @@ export const SwapForm: FC<SwapFormProps> = ({
                 className="w-full rounded-xl border border-[#d8e0e8] bg-[#f8fafc] px-4 py-3 text-[15px] text-[#243041] shadow-sm outline-none transition focus:border-[#35527d] focus:ring-1 focus:ring-[#35527d]/20"
               />
             </div>
+
+            {!isSignIn && (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[#243041]" htmlFor="inviteCode">
+                  Invitation Code <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  id="inviteCode"
+                  type="text"
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value)}
+                  placeholder="Paste code here"
+                  className="w-full rounded-xl border border-[#d8e0e8] bg-[#f8fafc] px-4 py-3 text-[15px] text-[#243041] shadow-sm outline-none transition focus:border-[#35527d] focus:ring-1 focus:ring-[#35527d]/20"
+                />
+              </div>
+            )}
 
             <motion.button
               whileHover={{ scale: isEmailLoading ? 1 : 1.012 }}

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { AlertTriangle, CheckCircle2, Clock3, Filter, Search, Sparkles, Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -211,7 +211,7 @@ export default function TasksOverviewClient({
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <div className="min-h-0 min-w-0 overflow-hidden rounded-[1.75rem] bg-white p-4 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)] md:p-5">
           <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
             <div className="relative min-w-0">
@@ -276,7 +276,7 @@ export default function TasksOverviewClient({
           </div>
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-[rgba(169,180,185,0.12)]">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Execution Insights</p>
             <div className="mt-5 space-y-4">
