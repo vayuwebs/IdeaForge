@@ -8,6 +8,7 @@ import { getActiveWorkspaceId } from '@/lib/workspaces';
 import { isMissingRelationError } from '@/lib/supabase-schema';
 import { TeamChatPanel } from '@/components/teams/TeamChatPanel';
 import { TeamFormSubmitButton } from '@/components/teams/TeamFormSubmitButton';
+import SubmitButton from '@/components/ui/submit-button';
 import {
   assignMemberToTeam,
   createWorkspaceTeam,
@@ -298,13 +299,13 @@ export default async function TeamsPage({
                               <code className="text-xs font-mono font-bold text-navy">{selectedTeam.invite_code}</code>
                               <form action={generateTeamInviteCode}>
                                 <input type="hidden" name="teamId" value={selectedTeam.id} />
-                                <button type="submit" className="text-[10px] text-accent hover:underline">Regenerate</button>
+                                <SubmitButton label="Regenerate" pendingLabel="Regenerating..." className="text-[10px] text-accent hover:underline bg-transparent border-0 p-0 shadow-none cursor-pointer" />
                               </form>
                             </div>
                           ) : (
                             <form action={generateTeamInviteCode}>
                               <input type="hidden" name="teamId" value={selectedTeam.id} />
-                              <button type="submit" className="text-xs text-white bg-[#455f87] px-3 py-1 rounded-full hover:bg-navy transition">Generate Code</button>
+                              <SubmitButton label="Generate Code" pendingLabel="Generating..." className="text-xs text-white bg-[#455f87] px-3 py-1 rounded-full hover:bg-navy transition cursor-pointer" />
                             </form>
                           )}
                         </div>

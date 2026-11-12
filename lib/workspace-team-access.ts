@@ -56,7 +56,15 @@ export function getVisibleWorkspaceMembers(params: {
     return members.filter((member) => allowedUserIds.has(member.user_id));
   }
 
-  return members.filter((member) => member.user_id === userId);
+  const memberTeamIds = new Set(access.teams.map((team) => team.id));
+  const allowedUserIds = new Set<string>();
+  allowedUserIds.add(userId);
+  for (const membership of teamMemberships) {
+    if (memberTeamIds.has(membership.team_id)) {
+      allowedUserIds.add(membership.user_id);
+    }
+  }
+  return members.filter((member) => allowedUserIds.has(member.user_id));
 }
 
 export function canAssignWithinTeam(
@@ -65,5 +73,6 @@ export function canAssignWithinTeam(
 ) {
   if (!teamId) return false;
   if (access.role === 'owner' || access.role === 'admin') return true;
-  return access.managedTeamIds.includes(teamId);
+  if (access.role === 'manager') return access.managedTeamIds.includes(teamId);
+  return access.teams.some((team) => team.id === teamId);
 }

@@ -54,7 +54,10 @@ export function canUpdateTask(task: ScopedTaskRecord, access: AccessContext, use
   }
 
   if (access.role === 'member') {
-    return task.user_id === userId || task.assigned_to === userId;
+    if (task.user_id === userId || task.assigned_to === userId) {
+      return true;
+    }
+    return taskTouchesTeams(task, new Set(access.teams.map((team) => team.id)));
   }
 
   return false;
@@ -71,6 +74,10 @@ export function canDeleteTask(task: ScopedTaskRecord, access: AccessContext, use
     }
 
     return taskTouchesTeams(task, new Set(access.managedTeamIds));
+  }
+
+  if (access.role === 'member') {
+    return task.user_id === userId;
   }
 
   return false;

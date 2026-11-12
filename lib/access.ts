@@ -24,6 +24,7 @@ export type AccessContext = {
   canManageWorkspace: boolean;
   canManageTeams: boolean;
   canAssignTasks: boolean;
+  canAccessFinance: boolean;
   isAuthenticated: boolean;
 };
 
@@ -65,6 +66,7 @@ function emptyAccessContext(): AccessContext {
     canManageWorkspace: false,
     canManageTeams: false,
     canAssignTasks: false,
+    canAccessFinance: false,
     isAuthenticated: false,
   };
 }
@@ -89,7 +91,8 @@ function buildAccessContext(params: {
     canAccessAdmin: role === 'owner' || role === 'admin',
     canManageWorkspace: role === 'owner' || role === 'admin',
     canManageTeams: role === 'owner' || role === 'admin' || role === 'manager',
-    canAssignTasks: role === 'owner' || role === 'admin' || role === 'manager',
+    canAssignTasks: role === 'owner' || role === 'admin' || role === 'manager' || role === 'member',
+    canAccessFinance: role === 'owner' || role === 'admin',
     isAuthenticated: true,
   };
 }

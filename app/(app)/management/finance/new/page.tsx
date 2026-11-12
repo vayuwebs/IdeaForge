@@ -1,8 +1,18 @@
 import { addTransaction } from './actions'
 import Link from 'next/link'
 import SubmitButton from '@/components/ui/submit-button'
+import { createClient } from '@/lib/supabase/server'
+import { getAccessContext } from '@/lib/access'
+import { redirect } from 'next/navigation'
 
-export default function NewTransactionPage() {
+export default async function NewTransactionPage() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+  
+  const access = await getAccessContext(supabase, user);
+  if (!access.canAccessFinance) redirect('/dashboard');
+
   return (
     <div className="mx-auto max-w-2xl bg-background p-8">
       <header className="mb-8">

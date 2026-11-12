@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { getAccessContext } from '@/lib/access'
+import { getActiveWorkspaceId } from '@/lib/workspaces'
 
 export async function addTransaction(formData: FormData) {
   const supabase = createClient()
@@ -11,6 +13,16 @@ export async function addTransaction(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     redirect('/login?message=Must be logged in')
+  }
+
+  const access = await getAccessContext(supabase, user)
+  if (!access.canAccessFinance) {
+    redirect('/dashboard')
+  }
+
+  const workspaceId = await getActiveWorkspaceId(supabase, user.id)
+  if (!workspaceId) {
+    redirect('/management/finance/new?error=no-workspace')
   }
 
   const admin = createAdminClient()
@@ -34,6 +46,7 @@ export async function addTransaction(formData: FormData) {
 
   const transaction = {
     user_id: user.id,
+    workspace_id: workspaceId,
     description: (formData.get('description') as string).trim(),
     category: ((formData.get('category') as string) || 'General').trim() || 'General',
     amount: rawAmount,

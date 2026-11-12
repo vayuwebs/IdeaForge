@@ -2,9 +2,17 @@ import { Download, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import FinanceDashboardClient from '@/components/finance/FinanceDashboardClient';
+import { getAccessContext } from '@/lib/access';
+import { redirect } from 'next/navigation';
 
 export default async function FinancePage() {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+  
+  const access = await getAccessContext(supabase, user);
+  if (!access.canAccessFinance) redirect('/dashboard');
+
   const { data: transactions, error } = await supabase
     .from('expenses')
     .select('*')
