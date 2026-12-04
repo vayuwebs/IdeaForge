@@ -149,11 +149,5 @@ begin
     end loop;
   end loop;
 
-  foreach table_name in array array['profiles','workspaces','workspace_members','workspace_invites','teams','team_members','team_messages',
-    'tasks','notes','ideas','expenses','staff','ai_actions','email_accounts','voice_samples','workspace_subscriptions','payment_transactions','notification_push_tokens'] loop
-    if to_regclass('public.'||table_name) is not null then
-      execute format('revoke all on public.%I from public,anon,authenticated',table_name);
-    end if;
-  end loop;
 end $$;
 commit;
