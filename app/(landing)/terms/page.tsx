@@ -36,24 +36,22 @@ const sections = [
     ],
   },
   {
-    title: 'AI Features and Output',
+    title: 'Personal integrations',
     body: [
-      'IdeaForge includes AI-assisted functionality for evaluation, drafting, summarization, and task or meeting preparation. AI output may be incomplete, inaccurate, or unsuitable for a particular decision.',
-      'You are responsible for reviewing AI-generated output before relying on it for business, legal, financial, hiring, operational, or customer-facing decisions.',
+      'Review the account, recipient project and content before transferring records between a project and your personal Google account.',
     ],
   },
   {
-    title: 'Billing and Plans',
+    title: 'Provider accounts',
     body: [
-      'Certain features may depend on workspace plans, usage limits, or billing configuration. Plan features and limits may change over time as the product evolves.',
-      'If you deploy or extend the app yourself, billing logic and payment-provider setup remain your responsibility unless a separate commercial agreement says otherwise.',
+      'Operators choose hosting and database plans and manage provider quotas. Google connections require consent from the account holder.',
     ],
   },
   {
     title: 'Service Availability',
     body: [
       'We aim to keep the product available and reliable, but IdeaForge is provided on an as-available and as-is basis.',
-      'We do not guarantee uninterrupted access, error-free operation, or that every integration or AI workflow will always succeed.',
+      'Availability of connected features depends on the external provider.',
     ],
   },
   {
@@ -83,7 +81,7 @@ export default function TermsPage() {
     <LegalPageShell
       eyebrow="Terms of Service"
       title="Clear expectations for using IdeaForge."
-      summary="These terms explain how the service may be used, what responsibilities stay with the workspace owner, and the practical limits of AI-assisted software."
+      summary="These terms cover team collaboration, workspace ownership and personal integrations."
       effectiveDate="April 5, 2026"
     >
       {sections.map((section) => (
