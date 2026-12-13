@@ -31,6 +31,8 @@ export const entry = z.discriminatedUnion("kind", [
     stage: z.enum(stages),
     priority: z.enum(priorities),
     assigned: id.nullable(),
+    visibility: z.enum(["project", "private", "selected"]).optional(),
+    audience: z.array(id).max(500).optional(),
     due: day.nullable(),
     checklist: z.array(z.object({ text: label, done: z.boolean() })).max(100),
   }),
@@ -133,25 +135,42 @@ function requireRule(
   if (!ok) throw new Error(message);
 }
 
+export function canReadTask(task: Task, person: Member, project: Project) {
+  return (
+    belongs(project, person) &&
+    (!task.visibility ||
+      task.visibility === "project" ||
+      task.author === person.id ||
+      (task.visibility === "selected" && !!task.audience?.includes(person.id)))
+  );
+}
+
 export function visible(space: Workspace, user: Identity): Workspace {
   const me = space.members.find((m) => m.id === user.id);
   requireRule(me);
-  if (manages(me)) return space;
+  const admin = manages(me);
   const projects = space.projects.filter((p) => belongs(p, me));
   const members = space.members.filter(
-    (m) => m.id === me.id || manages(m) || projects.some((p) => belongs(p, m)),
+    (m) =>
+      admin ||
+      m.id === me.id ||
+      manages(m) ||
+      projects.some((p) => belongs(p, m)),
   );
   return {
     ...space,
     projects,
     members: members.map((m) => ({
       ...m,
-      email: m.id === me.id ? m.email : "",
+      email: admin || m.id === me.id ? m.email : "",
     })),
-    invites: [],
+    invites: admin ? space.invites : [],
     items: space.items.filter((i) =>
       projects.some(
-        (p) => p.id === i.project && (i.kind !== "expense" || p.sharedLedger),
+        (p) =>
+          p.id === i.project &&
+          (i.kind !== "expense" || admin || p.sharedLedger) &&
+          (i.kind !== "task" || canReadTask(i, me, p)),
       ),
     ),
   };
@@ -171,8 +190,13 @@ export function createSpace(user: Identity, name: string): Workspace {
 
 function clearInvalidAssignments(space: Workspace) {
   for (const item of space.items) {
-    if (item.kind !== "task" || !item.assigned) continue;
+    if (item.kind !== "task") continue;
     const project = space.projects.find((p) => p.id === item.project)!;
+    if (item.audience)
+      item.audience = item.audience.filter((uid) =>
+        space.members.some((m) => m.id === uid && belongs(project, m)),
+      );
+    if (!item.assigned) continue;
     if (
       !space.members.some(
         (m) => m.id === item.assigned && canAssign(project, m),
@@ -230,6 +254,8 @@ export function change(
         (existing.kind === record.kind && existing.project === project.id),
     );
     requireRule(record.kind !== "expense" || admin || project.sharedLedger);
+    if (existing?.kind === "task")
+      requireRule(canReadTask(existing, me, project));
     if (action.type === "comment") {
       existing!.comments.push({
         name: user.name,
@@ -242,6 +268,46 @@ export function change(
       requireRule(admin || existing!.author === user.id);
       space.items = space.items.filter((i) => i.id !== action.id);
     } else {
+      if (action.item.kind === "task") {
+        const task = action.item;
+        const prior = existing?.kind === "task" ? existing : undefined;
+        const author = prior?.author || user.id;
+        task.visibility ??= prior?.visibility || "project";
+        task.audience =
+          task.visibility === "selected"
+            ? [...new Set(task.audience ?? prior?.audience ?? [])]
+                .filter((uid) => uid !== author)
+                .sort()
+            : [];
+        if (prior && author !== user.id) {
+          requireRule(
+            task.visibility === (prior.visibility || "project") &&
+              JSON.stringify(task.audience) ===
+                JSON.stringify(prior.audience || []),
+            "Only the creator can change task visibility.",
+          );
+        }
+        if (task.visibility === "private")
+          requireRule(
+            !task.assigned || task.assigned === author,
+            "Private tasks can only be assigned to their creator.",
+          );
+        if (task.visibility === "selected") {
+          requireRule(
+            task.audience.length &&
+              task.audience.every((uid) =>
+                space.members.some((m) => m.id === uid && belongs(project, m)),
+              ),
+            "Select at least one other project member.",
+          );
+          requireRule(
+            !task.assigned ||
+              task.assigned === author ||
+              task.audience.includes(task.assigned),
+            "Include the assignee in the selected people.",
+          );
+        }
+      }
       if (record.kind === "task" && record.assigned)
         requireRule(
           space.members.some(

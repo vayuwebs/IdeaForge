@@ -90,7 +90,9 @@ export function Board({
     (i): i is Task =>
       i.kind === "task" &&
       projects.some((p) => p.id === i.project) &&
-      (!mine || i.assigned === me.id) &&
+      (!mine ||
+        i.assigned === me.id ||
+        (!i.assigned && i.visibility === "private" && i.author === me.id)) &&
       (!assignee || (i.assigned || "none") === assignee) &&
       (!filter || filter === i.priority) &&
       i.title.toLowerCase().includes(search),
@@ -247,6 +249,11 @@ export function Board({
                     <b>{task.title}</b>
                   </div>
                   <div className="row meta">
+                    {task.visibility && task.visibility !== "project" && (
+                      <span>
+                        {task.visibility === "private" ? "Private" : "Selected"}
+                      </span>
+                    )}
                     <span
                       className={
                         "priority p" + priorities.indexOf(task.priority)

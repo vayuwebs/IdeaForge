@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import Script from "next/script";
 import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/lib/hub/google";
 import { dateKey, shortDate } from "@/lib/hub/client";
 import type { Workspace, Task, Member } from "@/lib/hub/model";
+import { callSync } from "./GoogleSync";
 import Inbox from "./Inbox";
 import { Modal, text, type Draft, type Save } from "./Editors";
 
@@ -26,7 +27,17 @@ type Props = {
   preview: boolean;
   view: string;
 };
-type Connected = Props & { session?: Session };
+type Connected = Props & { session?: Session; linked?: string };
+async function calendarRequest<T>(body: unknown): Promise<T> {
+  const response = await fetch("/api/google/calendar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Refresh your calendar.");
+  return data;
+}
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 export default function GoogleView(props: Props) {
   const service = props.view as Service;
@@ -35,6 +46,19 @@ export default function GoogleView(props: Props) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const personal = !props.pid;
+  const [linked, setLinked] = useState("");
+  useEffect(() => {
+    if (!personal || service !== "Calendar" || props.preview) return;
+    let active = true;
+    callSync("status", props.space.id)
+      .then((status) => {
+        if (active && status.connected && status.email) setLinked(status.email);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [personal, service, props.space.id, props.preview]);
   function disconnect() {
     forget(key);
     setSession(undefined);
@@ -64,13 +88,17 @@ export default function GoogleView(props: Props) {
             <p>
               {props.preview
                 ? "Sample workspace · Google is disconnected"
-                : session
-                  ? session.email + " · Private to you"
-                  : "Connect your Google account for this session."}
+                : linked
+                  ? linked + " · Primary calendar · Private to you"
+                  : session
+                    ? session.email + " · Private to you"
+                    : "Connect your Google account for this session."}
             </p>
           </div>
           {!props.preview &&
-            (session ? (
+            (linked ? (
+              <p>Manage your connection in My tasks</p>
+            ) : session ? (
               <button className="btn" onClick={disconnect}>
                 Disconnect
               </button>
@@ -110,271 +138,15 @@ export default function GoogleView(props: Props) {
       )}
       {error && <div className="alert">{error}</div>}
       {service === "Calendar" ? (
-        <Calendar key={data.session?.email || ""} {...data} />
-      ) : service === "Priority inbox" ? (
-        <Inbox key={session?.email || ""} {...data} />
+        <Calendar
+          key={linked || data.session?.email || ""}
+          {...data}
+          linked={linked}
+        />
       ) : (
-        <Tasks key={session?.email || ""} {...data} />
+        <Inbox key={session?.email || ""} {...data} />
       )}
     </div>
-  );
-}
-
-type RemoteTask = {
-  id: string;
-  title: string;
-  notes?: string;
-  status: string;
-  due?: string;
-  etag: string;
-};
-type TaskList = { id: string; title: string };
-const marker = (task: Task) => "IdeaForge task " + task.id;
-const taskPath = (id: string) =>
-  "tasks/v1/lists/" + encodeURIComponent(id) + "/tasks";
-function Tasks({ session, space, me, save, open, editable }: Connected) {
-  const [list, setList] = useState("");
-  const [lists, setLists] = useState<TaskList[]>([]);
-  const [remote, setRemote] = useState<RemoteTask[]>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const own = space.items.filter(
-    (i): i is Task =>
-      i.kind === "task" &&
-      i.assigned === me.id &&
-      space.projects.some((p) => p.id === i.project && !p.archived),
-  );
-  useEffect(() => {
-    if (!session) return;
-    allPages<TaskList>(session, "tasks/v1/users/@me/lists?maxResults=100")
-      .then((values) => {
-        setLists(values);
-        setList(values[0]?.id || "");
-      })
-      .catch((e) => setError(e.message));
-  }, [session]);
-  const load = useCallback(
-    async (work?: () => Promise<unknown>) => {
-      if (!session || !list) return;
-      setBusy(true);
-      setError("");
-      try {
-        if (work) await work();
-        setRemote(
-          await allPages<RemoteTask>(
-            session,
-            taskPath(list) +
-              "?showCompleted=true&showHidden=true&maxResults=100",
-          ),
-        );
-      } catch (e) {
-        setRemote(undefined);
-        setError((e as Error).message);
-      } finally {
-        setBusy(false);
-      }
-    },
-    [session, list],
-  );
-  useEffect(() => {
-    const timer = setTimeout(() => load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
-  const linked = (t: Task) =>
-    remote?.find((r) => r.notes?.split("\n").includes(marker(t)));
-  function push(t: Task) {
-    const match = linked(t);
-    if (
-      !session ||
-      !confirm(
-        "Write the project task title, due date and completion to " +
-          session.email +
-          " in the selected Google list?",
-      )
-    )
-      return;
-    load(async () => {
-      const values = {
-        title: t.title,
-        due: t.due ? t.due + "T00:00:00Z" : null,
-        status: t.stage === "Done" ? "completed" : "needsAction",
-      };
-      if (match)
-        await google(
-          session,
-          taskPath(list) + "/" + encodeURIComponent(match.id),
-          "PATCH",
-          values,
-          match.etag,
-        );
-      else {
-        const latest = await allPages<RemoteTask>(
-          session,
-          taskPath(list) + "?showCompleted=true&showHidden=true&maxResults=100",
-        );
-        if (!latest.some((r) => r.notes?.split("\n").includes(marker(t))))
-          await google(session, taskPath(list), "POST", {
-            ...values,
-            notes: marker(t),
-          });
-      }
-    });
-  }
-  return (
-    <fieldset disabled={busy}>
-      <p>
-        Transfer changes on demand. Project assignments, comments and subtasks
-        stay in IdeaForge. Linked copies are matched within the selected Google
-        list.
-      </p>
-      {error && <div className="alert">{error}</div>}
-      {session && (
-        <div className="row">
-          <label>
-            Google task list
-            <select
-              value={list}
-              onChange={(e) => {
-                setRemote(undefined);
-                setList(e.target.value);
-              }}
-            >
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="btn push" onClick={() => load()}>
-            <RefreshCw />
-            Refresh
-          </button>
-        </div>
-      )}
-      <h2>Assigned to you</h2>
-      {!own.length && <p>No project tasks assigned.</p>}
-      {own.map((t) => {
-        const copy = linked(t);
-        return (
-          <div className="panel row wrap" key={t.id}>
-            <button
-              className="left"
-              onClick={() => open({ kind: "task", id: t.id })}
-            >
-              <b>{t.title}</b>
-              <p>
-                {t.stage}
-                {copy
-                  ? " · Google " +
-                    (copy.status === "completed" ? "done" : "open")
-                  : ""}
-              </p>
-            </button>
-            {remote && (
-              <button className="btn push" onClick={() => push(t)}>
-                {copy ? "Update Google" : "Copy to Google"}
-              </button>
-            )}
-            {copy && editable && (
-              <button
-                className="btn"
-                onClick={() =>
-                  confirm(
-                    "Apply the Google title, date and completion to this shared task?",
-                  ) &&
-                  save({
-                    type: "save",
-                    id: t.id,
-                    item: {
-                      ...t,
-                      title: copy.title,
-                      due: copy.due?.slice(0, 10) || null,
-                      stage:
-                        copy.status === "completed"
-                          ? "Done"
-                          : t.stage === "Done"
-                            ? "To do"
-                            : t.stage,
-                    },
-                  })
-                }
-              >
-                Apply to project
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {session && remote && (
-        <>
-          <h2>Personal Google tasks</h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const title = text(new FormData(form), "title");
-              if (title)
-                load(async () => {
-                  await google(session, taskPath(list), "POST", { title });
-                  form.reset();
-                });
-            }}
-          >
-            <div className="row">
-              <input
-                name="title"
-                required
-                aria-label="New Google task"
-                placeholder="New personal task"
-              />
-              <button className="btn">
-                <Plus />
-                Add
-              </button>
-            </div>
-          </form>
-          {remote.map((r) => (
-            <div className="panel row wrap" key={r.id}>
-              <input
-                type="checkbox"
-                aria-label={"Complete " + r.title}
-                checked={r.status === "completed"}
-                onChange={(e) => {
-                  const status = e.target.checked ? "completed" : "needsAction";
-                  load(() =>
-                    google(
-                      session,
-                      taskPath(list) + "/" + encodeURIComponent(r.id),
-                      "PATCH",
-                      { status },
-                      r.etag,
-                    ),
-                  );
-                }}
-              />
-              <b>{r.title}</b>
-              {r.due && shortDate(r.due.slice(0, 10))}
-              {editable && !own.some((t) => linked(t)?.id === r.id) && (
-                <button
-                  className="btn push"
-                  onClick={() =>
-                    open({
-                      kind: "task",
-                      title: r.title.slice(0, 200),
-                      due: r.due?.slice(0, 10),
-                      stage: r.status === "completed" ? "Done" : "To do",
-                    })
-                  }
-                >
-                  Copy to project
-                </button>
-              )}
-            </div>
-          ))}
-        </>
-      )}
-    </fieldset>
   );
 }
 
@@ -387,7 +159,21 @@ type GoogleEvent = {
   end: { date?: string; dateTime?: string };
 };
 const eventPath = "calendar/v3/calendars/primary/events";
-function Calendar({ space, session, pid, open, editable }: Connected) {
+function Calendar({ space, session, pid, open, editable, linked }: Connected) {
+  const connected = !!(linked || session);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!connected) return;
+    const tick = () => {
+      if (!document.hidden) setRevision((v) => v + 1);
+    };
+    const timer = setInterval(tick, 60000);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", tick);
+    };
+  }, [connected]);
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
@@ -396,7 +182,6 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState("");
   const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
   const year = month.getFullYear(),
     m = month.getMonth();
   const days = Array.from(
@@ -422,7 +207,7 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
       );
     });
   useEffect(() => {
-    if (!session) return;
+    if (!linked && !session) return;
     let cancelled = false;
     const params = new URLSearchParams({
       singleEvents: "true",
@@ -430,7 +215,14 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
       timeMin: month.toISOString(),
       timeMax: new Date(year, m + 1, 1).toISOString(),
     });
-    allPages<GoogleEvent>(session, eventPath + "?" + params)
+    (linked
+      ? calendarRequest<GoogleEvent[]>({
+          action: "list",
+          from: params.get("timeMin"),
+          to: params.get("timeMax"),
+        })
+      : allPages<GoogleEvent>(session!, eventPath + "?" + params)
+    )
       .then((result) => {
         if (!cancelled) {
           setEvents(result);
@@ -446,7 +238,7 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
     return () => {
       cancelled = true;
     };
-  }, [session, month, m, year, revision]);
+  }, [session, linked, month, m, year, revision]);
   async function create(f: FormData) {
     const start = new Date(text(f, "start")),
       end = new Date(text(f, "end"));
@@ -456,20 +248,30 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
     }
     setBusy(true);
     try {
-      await google(session!, eventPath + "?conferenceDataVersion=1", "POST", {
-        id: creating,
-        summary: text(f, "summary"),
-        start: { dateTime: start.toISOString() },
-        end: { dateTime: end.toISOString() },
-        conferenceData: f.has("meet")
-          ? {
-              createRequest: {
-                requestId: creating,
-                conferenceSolutionKey: { type: "hangoutsMeet" },
-              },
-            }
-          : undefined,
-      });
+      if (linked)
+        await calendarRequest({
+          action: "create",
+          summary: text(f, "summary"),
+          id: creating,
+          start: { dateTime: start.toISOString() },
+          end: { dateTime: end.toISOString() },
+          meet: f.has("meet"),
+        });
+      else
+        await google(session!, eventPath + "?conferenceDataVersion=1", "POST", {
+          id: creating,
+          summary: text(f, "summary"),
+          start: { dateTime: start.toISOString() },
+          end: { dateTime: end.toISOString() },
+          conferenceData: f.has("meet")
+            ? {
+                createRequest: {
+                  requestId: creating,
+                  conferenceSolutionKey: { type: "hangoutsMeet" },
+                },
+              }
+            : undefined,
+        });
       setMonth(new Date(start.getFullYear(), start.getMonth(), 1));
       setSelected(dateKey(start));
       setCreating("");
@@ -507,7 +309,7 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
         >
           <ChevronRight />
         </button>
-        {session && (
+        {connected && (
           <button
             className="icon"
             aria-label="Refresh events"
@@ -524,7 +326,7 @@ function Calendar({ space, session, pid, open, editable }: Connected) {
             Add task
           </button>
         )}
-        {session && (
+        {connected && (
           <button
             className="btn primary"
             onClick={() => {

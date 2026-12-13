@@ -20,7 +20,6 @@ import {
   Settings2,
   Bell,
   RefreshCw,
-  ListTodo,
   Archive,
 } from "lucide-react";
 import {
@@ -43,6 +42,7 @@ import {
 } from "./Editors";
 import { Avatar, Board, Records, People } from "./WorkViews";
 import GoogleView from "./GoogleView";
+import { GoogleSync } from "./GoogleSync";
 
 const views = {
   Tasks: PanelsTopLeft,
@@ -52,7 +52,6 @@ const views = {
   People: Users,
   Calendar: CalendarDays,
   "Priority inbox": Inbox,
-  "Google Tasks": ListTodo,
 };
 type View = keyof typeof views;
 type Editor = {
@@ -318,7 +317,10 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                         space.items.filter(
                           (i) =>
                             i.kind === "task" &&
-                            i.assigned === me?.id &&
+                            (i.assigned === me?.id ||
+                              (!i.assigned &&
+                                i.visibility === "private" &&
+                                i.author === me?.id)) &&
                             i.stage !== "Done" &&
                             space.projects.some(
                               (p) => p.id === i.project && !p.archived,
@@ -524,6 +526,13 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                     ),
                   )}
                 </div>
+              )}
+              {board && !pid && !preview && me.role !== "viewer" && (
+                <GoogleSync
+                  key={space.id}
+                  space={space}
+                  refresh={() => refresh(space.id)}
+                />
               )}
               {kind && !projects.length ? (
                 <div className="panel stack">

@@ -80,6 +80,7 @@ export async function google<T>(
   if (body) headers["Content-Type"] = "application/json";
   if (etag) headers["If-Match"] = etag;
   const response = await fetch("https://www.googleapis.com/" + path, {
+    signal: AbortSignal.timeout(15000),
     method,
     headers,
     cache: "no-store",

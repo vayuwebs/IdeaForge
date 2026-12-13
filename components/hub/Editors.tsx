@@ -4,6 +4,7 @@ import { X, Trash2, Plus, Check, Send } from "lucide-react";
 import {
   colors,
   manages,
+  belongs,
   canAssign,
   priorities,
   stages,
@@ -318,6 +319,11 @@ export function ItemEditor({
     existing?.project || pid || projects[0]?.id,
   );
   const [checklist, setChecklist] = useState(task?.checklist || []);
+  const [visibility, setVisibility] = useState(task?.visibility || "project");
+  const [audience, setAudience] = useState(task?.audience || []);
+  const [assignee, setAssignee] = useState(task ? task.assigned || "" : me.id);
+  const author = task?.author || me.id;
+  const canShare = author === me.id;
   const project = projects.find((p) => p.id === selected);
   if (!project) return <p>Choose an active project with access first.</p>;
   const editable =
@@ -336,6 +342,8 @@ export function ItemEditor({
         ...common,
         kind: "task",
         assigned: text(form, "person") || null,
+        visibility,
+        audience: visibility === "selected" ? audience : [],
         due: text(form, "due") || null,
         stage: text(form, "stage") as Task["stage"],
         priority: text(form, "priority") as Task["priority"],
@@ -377,7 +385,11 @@ export function ItemEditor({
             <select
               value={selected}
               disabled={!!existing}
-              onChange={(e) => setSelected(e.target.value)}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                setAudience([]);
+                setAssignee(me.id);
+              }}
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -387,52 +399,123 @@ export function ItemEditor({
             </select>
           </label>
           {draft.kind === "task" && (
-            <div className="formGrid">
+            <>
               <label>
-                Assignee
+                Who can see this task?
                 <select
-                  key={selected}
-                  name="person"
-                  defaultValue={task ? task.assigned || "" : me.id}
+                  disabled={!canShare}
+                  value={visibility}
+                  onChange={(e) => {
+                    const value = e.target.value as typeof visibility;
+                    setVisibility(value);
+                    if (value === "private" && assignee) setAssignee(author);
+                    if (
+                      value === "selected" &&
+                      assignee &&
+                      assignee !== author &&
+                      !audience.includes(assignee)
+                    )
+                      setAudience([...audience, assignee]);
+                  }}
                 >
-                  <option value="">Unassigned</option>
-                  {space.members
-                    .filter((m) => canAssign(project, m))
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
+                  <option value="project">Everyone in this project</option>
+                  <option value="private">Private · creator only</option>
+                  <option value="selected">Selected people + creator</option>
+                </select>
+              </label>
+              {visibility === "selected" && (
+                <fieldset disabled={!canShare}>
+                  <div className="choices">
+                    {space.members
+                      .filter((m) => m.id !== author && belongs(project, m))
+                      .map((m) => (
+                        <label className="row" key={m.id}>
+                          <input
+                            type="checkbox"
+                            checked={audience.includes(m.id)}
+                            onChange={(e) => {
+                              setAudience(
+                                e.target.checked
+                                  ? [...audience, m.id]
+                                  : audience.filter((uid) => uid !== m.id),
+                              );
+                              if (!e.target.checked && assignee === m.id)
+                                setAssignee("");
+                            }}
+                          />
+                          {m.name}
+                          {m.role === "viewer" ? " · read only" : ""}
+                        </label>
+                      ))}
+                  </div>
+                  <p>
+                    Select who can see this task before choosing an assignee.
+                  </p>
+                </fieldset>
+              )}
+              <div className="formGrid">
+                <label>
+                  Assignee
+                  <select
+                    key={selected}
+                    name="person"
+                    value={assignee}
+                    onChange={(e) => setAssignee(e.target.value)}
+                  >
+                    <option value="">Unassigned</option>
+                    {space.members
+                      .filter(
+                        (m) =>
+                          canAssign(project, m) &&
+                          (visibility === "project" ||
+                            m.id === author ||
+                            (visibility === "selected" &&
+                              audience.includes(m.id))),
+                      )
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Due date
+                  <input
+                    type="date"
+                    name="due"
+                    defaultValue={task?.due || draft.due}
+                  />
+                </label>
+                <label>
+                  Status
+                  <select
+                    name="stage"
+                    defaultValue={task?.stage || draft.stage}
+                  >
+                    {stages.map((s) => (
+                      <option key={s}>{s}</option>
                     ))}
-                </select>
-              </label>
-              <label>
-                Due date
-                <input
-                  type="date"
-                  name="due"
-                  defaultValue={task?.due || draft.due}
-                />
-              </label>
-              <label>
-                Status
-                <select name="stage" defaultValue={task?.stage || draft.stage}>
-                  {stages.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Priority
-                <select
-                  name="priority"
-                  defaultValue={task?.priority || "Medium"}
-                >
-                  {priorities.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
+                  </select>
+                </label>
+                <label>
+                  Priority
+                  <select
+                    name="priority"
+                    defaultValue={task?.priority || "Medium"}
+                  >
+                    {priorities.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p>
+                {assignee
+                  ? "Title, due date and completion sync to the assignee’s connected Google Tasks."
+                  : "Unassigned tasks stay in IdeaForge with the visibility selected above."}
+              </p>
+            </>
           )}
           {draft.kind === "expense" && (
             <div className="formGrid">

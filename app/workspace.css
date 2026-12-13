@@ -579,6 +579,7 @@
 }
 .hub .cardFooter,
 .hub .meta {
+  flex-wrap: wrap;
   color: var(--muted);
   font-size: 12px;
 }
@@ -648,6 +649,13 @@
   display: grid;
   gap: 15px;
 }
+.hub .googleSync {
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.hub .googleSync > .row > div { flex: 1 1 220px; }
+.hub .googleSync > .row > svg { color: var(--muted); }
+.hub .googleSync p { line-height: 1.5; }
 .hub .taskList .task {
   grid-template-columns: 1fr 2fr 1fr 1fr;
   align-items: center;

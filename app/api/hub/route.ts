@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { configured, runSync } from "@/lib/hub/google-server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -12,6 +13,7 @@ import {
 import { rulesSchema } from "@/lib/hub/inbox";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 function reply(value: unknown, status = 200) {
   return NextResponse.json(value, {
     status,
@@ -86,13 +88,33 @@ async function handle(request: Request) {
     }
     let old: Workspace | undefined;
     if (target) {
-      const { data } = await db
-        .rpc("hub_snapshot", {
-          target: z.string().uuid().parse(target),
-          actor: user.id,
-          address: body?.action.type === "respond" ? user.email : "",
-        })
-        .throwOnError();
+      const args = {
+        target: z.string().uuid().parse(target),
+        actor: user.id,
+        address: body?.action.type === "respond" ? user.email : "",
+      };
+      const snapshot = await db.rpc("hub_snapshot_v2", args);
+      // Existing databases may still be on v1 during rollout. They cannot
+      // protect private tasks from older deployments, so fail closed on those writes.
+      const legacy = snapshot.error?.code === "PGRST202";
+      if (
+        legacy &&
+        body?.action.type === "save" &&
+        body.action.item.kind === "task" &&
+        body.action.item.visibility &&
+        body.action.item.visibility !== "project"
+      )
+        return reply(
+          {
+            error:
+              "Private and selected sharing need the workspace database upgrade. This task was not saved.",
+          },
+          503,
+        );
+      const { data, error } = legacy
+        ? await db.rpc("hub_snapshot", args)
+        : snapshot;
+      if (error) throw error;
       if (!data) return reply({ error: "Workspace unavailable." }, 403);
       old = data as Workspace;
       if (!body) return reply(visible(old, user));
@@ -128,6 +150,19 @@ async function handle(request: Request) {
       })
       .throwOnError();
     if (!committed) return conflict();
+    if (
+      action.type === "save" &&
+      action.item.kind === "task" &&
+      action.item.assigned &&
+      configured()
+    ) {
+      const assignee = action.item.assigned;
+      // The committed workspace remains authoritative even if Google is
+      // temporarily unavailable. The scheduled worker also retries missed writes.
+      after(async () => {
+        await runSync(assignee, next.id).catch(() => undefined);
+      });
+    }
     return reply(
       next.members.some((m) => m.id === user.id) ? visible(next, user) : null,
     );
