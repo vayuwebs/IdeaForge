@@ -81,12 +81,12 @@ export function sample(): Workspace {
     });
   }
   const examples: [string, number, number, number, number, number][] = [
-    ["Design the new pricing page", 0, 0, 2, 1, 1],
+    ["Design the new pricing page", 0, 0, 2, 0, -1],
     ["Map the client onboarding flow", 1, 0, 1, 2, 3],
-    ["Plan the next email campaign", 2, 0, 0, 3, 5],
+    ["Plan the next email campaign", 2, 0, 0, 0, 5],
     ["Review vendor renewals", 3, 0, 1, 0, 6],
     ["Build the project dashboard", 1, 1, 2, 0, 0],
-    ["Write homepage copy", 0, 1, 1, 3, 2],
+    ["Write homepage copy", 0, 1, 1, 0, 0],
     ["Set up lead tracking", 2, 1, 2, 4, 4],
     ["Test mobile navigation", 0, 2, 2, 2, -1],
     ["Check the monthly budget", 3, 2, 0, 0, 1],
@@ -106,7 +106,9 @@ export function sample(): Workspace {
       priority: priorities[pri],
       stage: stages[s],
       author: me.id,
-      assigned: members[who].id,
+      assigned: i === 3 ? null : members[who].id,
+      reviewer: i === 7 ? me.id : null,
+      repeat: i === 8 ? "monthly" : null,
       due: dateKey(date),
       updated: new Date().toISOString(),
       checklist:
@@ -128,6 +130,20 @@ export function sample(): Workspace {
           : [],
     };
   });
+  for (const [i, p] of space.projects.entries()) {
+    p.lead = members[i].id;
+    p.milestone = [
+      "Approve page layouts",
+      "Client walkthrough",
+      "Campaign launch",
+      "Close monthly accounts",
+    ][i];
+    const end = new Date();
+    end.setDate(end.getDate() + 5 + i * 3);
+    p.deadline = dateKey(end);
+  }
+  const dependent = space.items[0];
+  if (dependent.kind === "task") dependent.dependsOn = [space.items[5].id];
   space = change(space, me, {
     type: "save",
     item: {

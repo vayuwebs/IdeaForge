@@ -1,4 +1,5 @@
 "use client";
+import "@/app/dashboards.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -21,6 +22,9 @@ import {
   Bell,
   RefreshCw,
   Archive,
+  Sun,
+  ChartNoAxesCombined,
+  ChartBar,
 } from "lucide-react";
 import {
   belongs,
@@ -30,7 +34,9 @@ import {
   type Workspace,
   type Directory,
 } from "@/lib/hub/model";
-import { sample, api } from "@/lib/hub/client";
+import { sample, api, dateKey } from "@/lib/hub/client";
+import { notices } from "@/lib/hub/workflow";
+import { Today, Portfolio, Feed } from "./Dashboards";
 import { signOut } from "@/app/login/actions";
 import {
   Modal,
@@ -45,13 +51,17 @@ import GoogleView from "./GoogleView";
 import { GoogleSync } from "./GoogleSync";
 
 const views = {
+  Today: Sun,
   Tasks: PanelsTopLeft,
   "My tasks": SquareCheckBig,
+  "Project health": ChartNoAxesCombined,
+  Workload: ChartBar,
   Topics: MessagesSquare,
   Expenses: Wallet,
   People: Users,
   Calendar: CalendarDays,
   "Priority inbox": Inbox,
+  Notifications: Bell,
 };
 type View = keyof typeof views;
 type Editor = {
@@ -63,7 +73,7 @@ const previewKey = "ideaforge-sample-1";
 export default function Hub({ preview = false }: { preview?: boolean }) {
   const [directory, setDirectory] = useState<Directory>();
   const [space, setSpace] = useState<Workspace>();
-  const [view, setView] = useState<View>("Tasks");
+  const [view, setView] = useState<View>("Today");
   const [pid, setPid] = useState("");
   const [editor, setEditor] = useState<Editor>();
   const [sidebar, setSidebar] = useState(false);
@@ -204,6 +214,40 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
     }
   }
   const me = space?.members.find((m) => m.id === directory?.user.id);
+  const today = dateKey();
+  const notifications = space && me ? notices(space, me.id, today) : [];
+  const receiptKey = "if-notices:" + me?.id + ":" + space?.id;
+  const [receipt, setReceipt] = useState<{ key: string; ids: string[] }>({
+    key: "",
+    ids: [],
+  });
+  useEffect(() => {
+    function load() {
+      try {
+        const ids = JSON.parse(localStorage.getItem(receiptKey) || "[]");
+        setReceipt({ key: receiptKey, ids: Array.isArray(ids) ? ids : [] });
+      } catch {}
+    }
+    const timer = setTimeout(load, 0);
+    window.addEventListener("storage", load);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", load);
+    };
+  }, [receiptKey]);
+  const read = receipt.key === receiptKey ? receipt.ids : [];
+  const unread =
+    notifications.filter((n) => !read.includes(n.key)).length +
+    (directory?.invitations.length || 0);
+  function mark(keys: string[]) {
+    const ids = notifications
+      .filter((n) => keys.includes(n.key) || read.includes(n.key))
+      .map((n) => n.key);
+    setReceipt({ key: receiptKey, ids });
+    try {
+      localStorage.setItem(receiptKey, JSON.stringify(ids));
+    } catch {}
+  }
   const admin = manages(me);
   const project = space?.projects.find((p) => p.id === pid);
   const projects =
@@ -300,7 +344,7 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
             const Icon = views[v];
             return (
               <div key={v}>
-                {(index === 0 || index === 5) && (
+                {(index === 0 || v === "Calendar") && (
                   <div className="navHead">
                     {index ? "Personal" : "Workspace"}
                   </div>
@@ -311,6 +355,9 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                 >
                   <Icon />
                   {v === "Tasks" ? "All tasks" : v}
+                  {v === "Notifications" && unread > 0 && (
+                    <small className="push">{unread}</small>
+                  )}
                   {v === "My tasks" && space && (
                     <small className="push">
                       {
@@ -420,11 +467,13 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
           </button>
           <button
             className="icon bell"
-            aria-label="Invitations"
-            onClick={() => edit({ name: "Invitations" })}
+            aria-label="Notifications and invitations"
+            onClick={() =>
+              space ? go("Notifications") : edit({ name: "Invitations" })
+            }
           >
             <Bell />
-            {!!directory.invitations.length && <i />}
+            {unread > 0 && <i />}
           </button>
         </header>
         <div className="content">
@@ -461,11 +510,29 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                       ? project.archived
                         ? "Archived · Read only"
                         : project.description
-                      : board
-                        ? view === "Tasks"
-                          ? "Track your team’s work across projects."
-                          : "Work assigned to you across projects."
-                        : " "}
+                      : view === "Today"
+                        ? new Date(today + "T12:00").toLocaleDateString(
+                            undefined,
+                            {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          ) +
+                          " · " +
+                          me.name
+                        : view === "Project health"
+                          ? "Progress and deadlines across active projects, based on shared tasks."
+                          : view === "Workload"
+                            ? "Expand a person to see their shared work. Private and selected tasks stay out of team totals."
+                            : view === "Notifications"
+                              ? "Assignments, reviews, deadlines and discussions. Read status is saved on this device."
+                              : board
+                                ? view === "Tasks"
+                                  ? "Track your team’s work across projects."
+                                  : "Work assigned to you across projects."
+                                : " "}
                   </p>
                 </div>
                 <div className="row actions">
@@ -501,6 +568,22 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                       Invite member
                     </button>
                   )}
+                  {admin && view === "Project health" && (
+                    <button
+                      className="btn primary"
+                      onClick={() => edit({ name: "Project" })}
+                    >
+                      <Plus /> New project
+                    </button>
+                  )}
+                  {editable && view === "Today" && (
+                    <button
+                      className="btn primary"
+                      onClick={() => open({ kind: "task", due: today })}
+                    >
+                      <Plus /> New task
+                    </button>
+                  )}
                   {editable && kind && (
                     <button
                       className="btn primary"
@@ -534,7 +617,35 @@ export default function Hub({ preview = false }: { preview?: boolean }) {
                   refresh={() => refresh(space.id)}
                 />
               )}
-              {kind && !projects.length ? (
+              {view === "Today" ? (
+                <Today
+                  key={space.id}
+                  {...props}
+                  today={today}
+                  go={go}
+                  preview={preview}
+                  onProject={() => edit({ name: "Project" })}
+                />
+              ) : view === "Project health" || view === "Workload" ? (
+                <Portfolio
+                  key={view + space.id}
+                  {...props}
+                  today={today}
+                  go={go}
+                  workload={view === "Workload"}
+                  editProject={(id) => edit({ name: "Project", id })}
+                />
+              ) : view === "Notifications" ? (
+                <Feed
+                  key={space.id}
+                  notices={notifications}
+                  read={read}
+                  mark={mark}
+                  open={open}
+                  invites={directory.invitations.length}
+                  showInvites={() => edit({ name: "Invitations" })}
+                />
+              ) : kind && !projects.length ? (
                 <div className="panel stack">
                   <h2>
                     {admin

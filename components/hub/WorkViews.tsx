@@ -29,6 +29,7 @@ import {
 } from "@/lib/hub/model";
 import { dateKey, money, shortDate } from "@/lib/hub/client";
 import type { Draft, Save } from "./Editors";
+import { blocked } from "@/lib/hub/workflow";
 
 export function Avatar({ person }: { person?: Member }) {
   const name = person?.name || "";
@@ -104,6 +105,11 @@ export function Board({
       (a, b) => priorities.indexOf(b.priority) - priorities.indexOf(a.priority),
     );
   function move(task: Task, stage: Task["stage"]) {
+    if (stage === "Done" && task.reviewer) {
+      if (task.stage === "In review")
+        return open({ kind: "task", id: task.id });
+      stage = "In review";
+    }
     if (editable && stage !== task.stage)
       save({ type: "save", id: task.id, item: { ...task, stage } });
   }
@@ -240,7 +246,15 @@ export function Board({
                   <div className="taskTitle row">
                     <button
                       disabled={!editable}
-                      aria-label={n === 3 ? "Reopen task" : "Mark done"}
+                      aria-label={
+                        n === 3
+                          ? "Reopen task"
+                          : task.reviewer
+                            ? task.stage === "In review"
+                              ? "View approval"
+                              : "Send for review"
+                            : "Mark done"
+                      }
                       className="complete"
                       onClick={() => move(task, n === 3 ? "To do" : "Done")}
                     >
@@ -249,6 +263,21 @@ export function Board({
                     <b>{task.title}</b>
                   </div>
                   <div className="row meta">
+                    {task.stage !== "Done" && blocked(task, space.items) && (
+                      <span className="danger">Blocked</span>
+                    )}
+                    {task.repeat && (
+                      <span className="capitalize">↻ {task.repeat}</span>
+                    )}
+                    {task.reviewer && task.stage !== "Done" && (
+                      <span>
+                        Review ·{" "}
+                        {
+                          space.members.find((m) => m.id === task.reviewer)
+                            ?.name
+                        }
+                      </span>
+                    )}
                     {task.visibility && task.visibility !== "project" && (
                       <span>
                         {task.visibility === "private" ? "Private" : "Selected"}

@@ -4,6 +4,12 @@ IdeaForge is a small-team project workspace built with Next.js 16, React 19, Typ
 
 ## Using the workspace
 
+**Today** opens by default. Click a counter to filter the list, claim an unassigned task or open a task to review its dependencies. The personal schedule uses the existing Google Calendar connection. The bell opens Notifications, including workspace invitations. Mentions are selected under the discussion box. Assignment, review and deadline reminders follow the current state of visible work. Read receipts are local to this browser, member and workspace.
+
+**Project health** and **Workload** count only shared tasks in active projects. Set the project lead, next milestone and deadline in project settings. A missed project deadline marks unfinished work delayed. Overdue tasks and blocked work flag risk. Workload compares assignment counts, not time estimates.
+
+**Task workflows** are optional. A task can depend on shared tasks within the same project. Complete those first, then move the dependent task forward. A named reviewer must be different from the assignee. Send work to In review for approval or a request for changes. A completion from Google submits a review when required and leaves a blocked task open. A weekly, monthly or yearly repeat creates one new task on completion, based on the prior due date. It resets checklist progress, discussion and prerequisites. Change or stop the series on the latest open occurrence.
+
 1. Sign in with a confirmed email address, create a workspace, then create projects.
 2. In **People**, invite a teammate using their email, role and project selection. Share the link or use **Email link** to open your mail client. The recipient signs in with that address and explicitly accepts the invitation. Invitations expire after seven days.
 3. Use **All tasks** for the cross-project board and **My tasks** for assignments. Open any card to edit its date, priority, checklist and discussion. Drag cards between columns or use the status selector. The round checkbox completes or reopens a task.

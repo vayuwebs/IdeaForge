@@ -6,6 +6,7 @@ import {
   manages,
   belongs,
   canAssign,
+  canReadTask,
   priorities,
   stages,
   type Member,
@@ -17,6 +18,7 @@ import {
   type Task,
 } from "@/lib/hub/model";
 import { dateKey } from "@/lib/hub/client";
+import { blocked } from "@/lib/hub/workflow";
 
 export type Save = (action: Action, stay?: boolean) => Promise<boolean>;
 export function Modal({
@@ -106,6 +108,9 @@ export function ProjectEditor({
           id: project?.id,
           name: text(f, "name"),
           description: text(f, "details"),
+          lead: text(f, "lead") || null,
+          deadline: text(f, "deadline") || null,
+          milestone: text(f, "milestone"),
           color,
           archived: f.has("archived"),
           people: f.getAll("choices").map(String),
@@ -125,6 +130,38 @@ export function ProjectEditor({
       <label>
         Description
         <textarea name="details" defaultValue={project?.description} />
+      </label>
+      <div className="formGrid">
+        <label>
+          Project lead
+          <select name="lead" defaultValue={project?.lead || ""}>
+            <option value="">Unassigned</option>
+            {space.members
+              .filter((m) => m.role !== "viewer")
+              .map((m) => (
+                <option value={m.id} key={m.id}>
+                  {m.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Project deadline
+          <input
+            type="date"
+            name="deadline"
+            defaultValue={project?.deadline || ""}
+          />
+        </label>
+      </div>
+      <label>
+        Next milestone
+        <input
+          name="milestone"
+          maxLength={120}
+          placeholder="e.g. Share prototype for review"
+          defaultValue={project?.milestone}
+        />
       </label>
       <div className="row">
         {colors.map((c) => (
@@ -322,10 +359,36 @@ export function ItemEditor({
   const [visibility, setVisibility] = useState(task?.visibility || "project");
   const [audience, setAudience] = useState(task?.audience || []);
   const [assignee, setAssignee] = useState(task ? task.assigned || "" : me.id);
+  const [reviewer, setReviewer] = useState(task?.reviewer || "");
+  const [repeat, setRepeat] = useState(task?.repeat || "");
+  const [dependencies, setDependencies] = useState(task?.dependsOn || []);
+  const [note, setNote] = useState("");
   const author = task?.author || me.id;
   const canShare = author === me.id;
   const project = projects.find((p) => p.id === selected);
   if (!project) return <p>Choose an active project with access first.</p>;
+  const reviewers = space.members.filter(
+    (m) =>
+      m.id !== assignee &&
+      canAssign(project, m) &&
+      (visibility === "project" ||
+        m.id === author ||
+        (visibility === "selected" && audience.includes(m.id))),
+  );
+  const prerequisites = space.items.filter(
+    (t): t is Task =>
+      t.kind === "task" &&
+      t.project === selected &&
+      t.id !== task?.id &&
+      (!t.visibility || t.visibility === "project"),
+  );
+  const mentionable = space.members.filter(
+    (m) =>
+      m.id !== me.id &&
+      belongs(project, m) &&
+      (!task || canReadTask(task, m, project)) &&
+      (!bill || project.sharedLedger || manages(m)),
+  );
   const editable =
     !project.archived &&
     me.role !== "viewer" &&
@@ -342,6 +405,9 @@ export function ItemEditor({
         ...common,
         kind: "task",
         assigned: text(form, "person") || null,
+        repeat: (repeat as Task["repeat"]) || null,
+        reviewer: reviewer || null,
+        dependsOn: dependencies,
         visibility,
         audience: visibility === "selected" ? audience : [],
         due: text(form, "due") || null,
@@ -364,6 +430,40 @@ export function ItemEditor({
   }
   return (
     <>
+      {editable && task?.reviewer === me.id && task.stage === "In review" && (
+        <section className="panel stack reviewDecision">
+          <h3>Review “{task.title}”</h3>
+          <label>
+            Review note
+            <textarea
+              value={note}
+              maxLength={2000}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Required when requesting changes"
+            />
+          </label>
+          <div className="row wrap">
+            <button
+              className="btn primary"
+              disabled={blocked(task, space.items)}
+              onClick={() =>
+                save({ type: "review", id: task.id, approve: true, note })
+              }
+            >
+              Approve & complete
+            </button>
+            <button
+              disabled={!note.trim()}
+              className="btn"
+              onClick={() =>
+                save({ type: "review", id: task.id, approve: false, note })
+              }
+            >
+              Request changes
+            </button>
+          </div>
+        </section>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -389,6 +489,8 @@ export function ItemEditor({
                 setSelected(e.target.value);
                 setAudience([]);
                 setAssignee(me.id);
+                setDependencies([]);
+                setReviewer("");
               }}
             >
               {projects.map((p) => (
@@ -484,6 +586,7 @@ export function ItemEditor({
                   <input
                     type="date"
                     name="due"
+                    required={!!repeat}
                     defaultValue={task?.due || draft.due}
                   />
                 </label>
@@ -494,7 +597,14 @@ export function ItemEditor({
                     defaultValue={task?.stage || draft.stage}
                   >
                     {stages.map((s) => (
-                      <option key={s}>{s}</option>
+                      <option
+                        key={s}
+                        disabled={
+                          s === "Done" && !!reviewer && task?.stage !== "Done"
+                        }
+                      >
+                        {s}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -510,6 +620,94 @@ export function ItemEditor({
                   </select>
                 </label>
               </div>
+              <fieldset
+                className="workflowFields"
+                disabled={!canShare && !manages(me)}
+              >
+                <div className="formGrid">
+                  <label>
+                    Repeats
+                    <select
+                      disabled={!!task?.repeated}
+                      value={repeat}
+                      onChange={(e) =>
+                        setRepeat(e.target.value as typeof repeat)
+                      }
+                    >
+                      <option value="">Never</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                      <option value="yearly">Yearly</option>
+                    </select>
+                  </label>
+                  <label>
+                    Approval by
+                    <select
+                      value={reviewer}
+                      onChange={(e) => setReviewer(e.target.value)}
+                    >
+                      <option value="">No approval needed</option>
+                      {reviewer &&
+                        !reviewers.some((m) => m.id === reviewer) && (
+                          <option disabled value={reviewer}>
+                            Choose another reviewer
+                          </option>
+                        )}
+                      {reviewers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {repeat && (
+                  <p>
+                    {task?.repeated
+                      ? "Next occurrence already created. Edit that task to change the series."
+                      : "Completing this task creates the next one based on its due date. Checklists reset and prerequisites apply to this occurrence only."}
+                  </p>
+                )}
+                {reviewer && (
+                  <p>
+                    Set the status to In review to request approval. Completing
+                    in Google also requests a review.
+                  </p>
+                )}
+                <details open={dependencies.length > 0}>
+                  <summary>
+                    Prerequisites · {dependencies.length} selected
+                  </summary>
+                  <p>
+                    Choose shared tasks in this project to finish before this
+                    task can start.
+                  </p>
+                  <div className="choices dependencyList">
+                    {prerequisites.map((t) => (
+                      <label className="row" key={t.id}>
+                        <input
+                          type="checkbox"
+                          checked={dependencies.includes(t.id)}
+                          onChange={(e) =>
+                            setDependencies(
+                              e.target.checked
+                                ? [...dependencies, t.id]
+                                : dependencies.filter((id) => id !== t.id),
+                            )
+                          }
+                        />
+                        {t.title} · {t.stage}
+                      </label>
+                    ))}
+                    {!prerequisites.length && <p>No other shared tasks yet.</p>}
+                  </div>
+                </details>
+                {blocked({ dependsOn: dependencies }, space.items) && (
+                  <p className="danger">
+                    Blocked until the selected prerequisites are done.
+                  </p>
+                )}
+              </fieldset>
               <p>
                 {assignee
                   ? "Title, due date and completion sync to the assignee’s connected Google Tasks."
@@ -658,7 +856,16 @@ export function ItemEditor({
           {existing.comments.map((c, i) => (
             <article key={i}>
               <b>{c.name}</b> <small>{new Date(c.at).toLocaleString()}</small>
-              <p>{c.text}</p>
+              <p>
+                {c.mentions?.map((uid) => (
+                  <strong className="mention" key={uid}>
+                    @
+                    {space.members.find((m) => m.id === uid)?.name ||
+                      "Former member"}{" "}
+                  </strong>
+                ))}
+                {c.text}
+              </p>
             </article>
           ))}
           {!project.archived && me.role !== "viewer" && (
@@ -672,6 +879,7 @@ export function ItemEditor({
                       type: "comment",
                       id: existing.id,
                       text: text(new FormData(f), "comment"),
+                      mentions: new FormData(f).getAll("mention").map(String),
                     },
                     true,
                   )
@@ -679,6 +887,19 @@ export function ItemEditor({
                   f.reset();
               }}
             >
+              {!!mentionable.length && (
+                <details>
+                  <summary className="link">@ Mention teammates</summary>
+                  <div className="choices dependencyList">
+                    {mentionable.map((m) => (
+                      <label className="row" key={m.id}>
+                        <input type="checkbox" name="mention" value={m.id} />
+                        {m.name}
+                      </label>
+                    ))}
+                  </div>
+                </details>
+              )}
               <div className="row">
                 <input
                   aria-label="Comment"

@@ -28,7 +28,7 @@ type Props = {
   view: string;
 };
 type Connected = Props & { session?: Session; linked?: string };
-async function calendarRequest<T>(body: unknown): Promise<T> {
+export async function calendarRequest<T>(body: unknown): Promise<T> {
   const response = await fetch("/api/google/calendar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -150,7 +150,7 @@ export default function GoogleView(props: Props) {
   );
 }
 
-type GoogleEvent = {
+export type GoogleEvent = {
   id: string;
   summary: string;
   htmlLink?: string;

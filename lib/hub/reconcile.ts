@@ -1,4 +1,5 @@
 import type { Task, Workspace } from "./model";
+import { blocked, nextOccurrence } from "./workflow.ts";
 
 type Fields = { title: string; due: string | null; done: boolean };
 export type Link = {
@@ -113,15 +114,35 @@ export async function reconcile(
       due: local.due === link.base.due ? other.due : local.due,
       done: local.done === link.base.done ? other.done : local.done,
     };
+    const attempted = next.done && !local.done;
+    const waiting = attempted && blocked(task, space.items);
+    const submit =
+      attempted && !waiting && !!task.reviewer && task.stage !== "In review";
+    // Google can request a review, but cannot approve or bypass a blocker.
+    if (attempted && (waiting || task.reviewer)) next.done = false;
+    if (task.repeat && !next.due) next.due = local.due;
     if (changed(next, other)) await write(task, next, copy);
-    if (changed(local, next)) {
-      changes.push({
+    if (changed(local, next) || submit) {
+      const updated: Task = {
         ...task,
         title: next.title,
         due: next.due,
         updated: now,
-        stage: next.done ? "Done" : local.done ? "To do" : task.stage,
-      });
+        anchor: next.due === task.due ? task.anchor : undefined,
+        reviewAt: submit ? now : task.reviewAt,
+        stage: submit
+          ? "In review"
+          : next.done
+            ? "Done"
+            : local.done
+              ? "To do"
+              : task.stage,
+      };
+      changes.push(updated);
+      if (!local.done) {
+        const followUp = nextOccurrence(updated);
+        if (followUp) changes.push(followUp);
+      }
     }
     link.base = next;
   }

@@ -1,0 +1,450 @@
+.hub .daily,
+.hub .dailyColumn {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  align-content: start;
+}
+.hub .dailyStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.hub .statTile,
+.hub .dailyBox {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  min-width: 0;
+  box-shadow: 0 2px 5px #262a4a04;
+  overflow: hidden;
+}
+.hub .statTile {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  transition:
+    background 0.15s,
+    border 0.15s;
+}
+.hub .statTile.coral {
+  --tile: #fff0ec;
+  --accent: #c3462a;
+}
+.hub .statTile.violet {
+  --tile: #f1edff;
+  --accent: #6d47cd;
+}
+.hub .statTile.green {
+  --tile: #e1f6ef;
+  --accent: #14755c;
+}
+.hub .statTile.blue {
+  --tile: #e8f3ff;
+  --accent: #2464ac;
+}
+.hub .statTile[aria-pressed="true"],
+.hub .statTile:hover {
+  border-color: var(--accent);
+  background: var(--tile);
+}
+.hub .statTile .tileIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.hub .tileIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.hub .statTile div span {
+  font-size: 13px;
+  color: #57596c;
+  font-weight: 500;
+}
+.hub .statTile b {
+  font-size: 28px;
+  letter-spacing: -1px;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.hub .statArrow {
+  margin-left: auto;
+  color: #9799ab;
+}
+.hub .dailyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(305px, 1fr);
+  gap: 22px;
+}
+.hub .dailyHead {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.hub .dailyHead h2,
+.hub .projectHealth h2 {
+  font-size: 18px;
+}
+.hub .dailyHead h2 small {
+  font-size: 13px;
+  margin-left: 5px;
+  color: #7353be;
+  background: #f2efff;
+  border-radius: 7px;
+  padding: 2px 7px;
+}
+.hub .dailyHead .link {
+  font-size: 13px;
+}
+.hub .dailyTask,
+.hub .feedRow,
+.hub .workloadRow summary {
+  padding: 17px 20px;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+}
+.hub .dailyTask + .dailyTask,
+.hub .pulseLine + .pulseLine,
+.hub .feedRow + .feedRow,
+.hub .workloadRow + .workloadRow {
+  border-top: 1px solid #eeeef4;
+}
+.hub .dailyTask:hover,
+.hub .pulseLine:hover,
+.hub .workloadRow summary:hover,
+.hub .feedRow:hover {
+  background: #f9f9fd;
+}
+.hub .dailyCheck {
+  display: grid;
+  place-items: center;
+  color: #9395ac;
+  align-self: flex-start;
+  margin-top: 1px;
+}
+.hub .dailyCheck svg {
+  width: 20px;
+  height: 20px;
+}
+.hub .dailyCheck:enabled:hover {
+  color: var(--purple);
+  background: #ece8ff;
+  border-radius: 50%;
+}
+.hub .dailyGrow {
+  flex: 1;
+  min-width: 0;
+}
+.hub .miniMeta {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  gap: 7px;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.hub .miniMeta i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.hub .miniMeta span:before {
+  content: "·";
+  margin-right: 6px;
+}
+.hub .miniMeta svg {
+  width: 13px;
+  height: 13px;
+}
+.hub .dueTag,
+.hub .healthPill {
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #f4f4f9;
+  color: #545a70;
+}
+.hub .dueTag.late,
+.hub [data-health="Delayed"] {
+  background: #fff0ec;
+  color: #b43927;
+}
+.hub [data-health="On track"],
+.hub [data-health="Complete"] {
+  background: #e4f6ef;
+  color: #136b52;
+}
+.hub [data-health="At risk"] {
+  background: #fff4db;
+  color: #945a03;
+}
+.hub .compact {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.hub .dailyEmpty {
+  padding: 22px;
+  font-size: 13px;
+}
+.hub .dailyEmpty.center {
+  padding: 35px 20px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.hub .dailyEmpty.center > svg {
+  color: #208366;
+  width: 27px;
+  height: 27px;
+}
+.hub .agendaDate {
+  margin: 17px 20px;
+  padding: 12px 14px;
+  background: #f5f3ff;
+  border-radius: 12px;
+  gap: 14px;
+}
+.hub .agendaDate > div:first-child {
+  font-size: 23px;
+  border-right: 1px solid #dfd8f7;
+  color: #6344bc;
+  padding-right: 14px;
+}
+.hub .agendaDate p,
+.hub .pulseLine small {
+  font-size: 12px;
+}
+.hub .meeting {
+  display: grid;
+  margin: 19px 23px;
+  padding-left: 13px;
+  border-left: 3px solid #8b70dd;
+  gap: 4px;
+}
+.hub .meeting a,
+.hub .meeting small {
+  font-size: 13px;
+}
+.hub .pulseLine {
+  padding: 15px 22px;
+  width: 100%;
+  display: block;
+}
+.hub .pulseLine span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.hub .dailyTrack {
+  border-radius: 10px;
+  background: #eeeef5;
+  height: 7px;
+  overflow: hidden;
+  margin: 10px 0 5px;
+}
+.hub .dailyTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: #8161de;
+}
+.hub .portfolioGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(335px, 100%), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.hub .projectHealth {
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.hub .projectHealth > p {
+  margin-top: -10px;
+}
+.hub .projectHealth > div {
+  font-size: 13px;
+}
+.hub .leadLine {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.hub .leadLine span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hub .workloadRow summary {
+  display: grid;
+  grid-template-columns:
+    minmax(145px, 1.4fr) minmax(90px, 2fr) repeat(3, minmax(70px, 0.72fr))
+    17px;
+  align-items: center;
+}
+.hub .workloadRow[open] summary > svg {
+  transform: rotate(90deg);
+}
+.hub .workloadRow[open] summary {
+  background: #f6f4ff;
+}
+.hub .workloadRow .dailyTask {
+  margin: 0 0 0 auto;
+  max-width: 94%;
+}
+.hub .dailySelect {
+  width: auto;
+  max-width: 100%;
+}
+.hub .feed {
+  max-width: 960px;
+}
+.hub .feedRow.fresh {
+  background: #f7f5ff;
+  box-shadow: inset 3px 0 var(--purple);
+}
+.hub .feedRow > svg,
+.hub .mention {
+  color: var(--purple);
+}
+.hub .feedRow p {
+  margin-top: 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.hub .workflowFields {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+  background: #fafafd;
+}
+.hub .workflowFields summary,
+.hub .dependencyList {
+  font-size: 13px;
+  font-weight: 550;
+}
+.hub .workflowFields p,
+.hub .workflowFields details > p {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.hub .dependencyList {
+  margin: 9px 0 0;
+  max-height: 164px;
+  overflow: auto;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.hub .reviewDecision {
+  margin-bottom: 18px;
+  background: #f6f4ff;
+}
+@media (max-height: 860px) {
+  .hub nav button:not(.icon) {
+    padding: 7px 11px;
+  }
+  .hub .navHead {
+    margin-top: 14px;
+  }
+  .hub .workspacePicker {
+    margin-top: 16px;
+  }
+  .hub aside {
+    padding-top: 16px;
+  }
+}
+.hub .reviewDecision h3 {
+  margin: 0;
+}
+.hub .projectHealth .dailyTask {
+  padding: 12px 0;
+}
+@media (max-width: 1270px) {
+  .hub .dailyStats {
+    gap: 10px;
+  }
+  .hub .statTile {
+    padding: 15px;
+    gap: 12px;
+  }
+  .hub .statArrow {
+    display: none;
+  }
+  .hub .dailyGrid {
+    gap: 16px;
+  }
+}
+@media (max-width: 830px) {
+  .hub .dailyStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hub .dailyGrid {
+    grid-template-columns: 1fr;
+  }
+  .hub .workloadRow summary {
+    grid-template-columns: repeat(3, 1fr);
+    font-size: 13px;
+    gap: 10px;
+  }
+  .hub .workloadRow summary > div:first-child {
+    grid-column: 1/3;
+  }
+  .hub .workloadRow summary > svg {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  .hub .daily,
+  .hub .dailyColumn {
+    gap: 14px;
+  }
+  .hub .statTile {
+    padding: 14px 10px;
+    gap: 10px;
+  }
+  .hub .statTile .tileIcon {
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+  }
+  .hub .tileIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hub .statTile b {
+    font-size: 23px;
+  }
+  .hub .statTile div span {
+    font-size: 12px;
+  }
+  .hub .dailyHead,
+  .hub .dailyTask,
+  .hub .feedRow,
+  .hub .workloadRow summary {
+    padding: 15px 13px;
+    gap: 10px;
+  }
+  .hub .projectHealth {
+    padding: 15px;
+  }
+  .hub .dailyTask .dueTag {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .hub .feedRow p {
+    white-space: normal;
+  }
+  .hub .workflowFields .formGrid {
+    grid-template-columns: 1fr;
+  }
+}

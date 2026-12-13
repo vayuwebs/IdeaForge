@@ -150,17 +150,18 @@ async function handle(request: Request) {
       })
       .throwOnError();
     if (!committed) return conflict();
-    if (
-      action.type === "save" &&
-      action.item.kind === "task" &&
-      action.item.assigned &&
-      configured()
-    ) {
-      const assignee = action.item.assigned;
+    const assignee =
+      action.type === "review"
+        ? changed.find((i) => i.id === action.id)
+        : action.type === "save"
+          ? action.item
+          : null;
+    if (assignee?.kind === "task" && assignee.assigned && configured()) {
+      const accountId = assignee.assigned;
       // The committed workspace remains authoritative even if Google is
       // temporarily unavailable. The scheduled worker also retries missed writes.
       after(async () => {
-        await runSync(assignee, next.id).catch(() => undefined);
+        await runSync(accountId, next.id).catch(() => undefined);
       });
     }
     return reply(
